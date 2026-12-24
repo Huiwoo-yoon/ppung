@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>뿡뿡 튜브</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍩</text></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" hidden>
+  <div id="track"><div id="ticks"></div><div id="me">🍩</div><span id="flag">🏁</span></div>
+  <div id="info"><span id="time">0:00.0</span><span id="hearts"></span></div>
+  <button id="quit">나가기</button>
+  <div id="gas">
+    <div class="g mine"><b id="n0"></b><div class="bar"><i id="g0"></i><span>가스</span></div></div>
+    <div class="g"><b id="n1"></b><div class="bar"><i id="g1"></i></div></div>
+  </div>
+  <div id="pad">
+    <button data-k="l" aria-label="왼쪽으로 이동">◀</button><button data-k="r" aria-label="오른쪽으로 이동">▶</button>
+    <button data-k="f" id="fartBtn">뿡!</button>
+  </div>
+  <div id="keys"><kbd>A</kbd><kbd>D</kbd> 자리 옮기기 <kbd>스페이스</kbd> 꾹 눌러 방귀</div>
+</div>
+<div id="big"></div>
+<div id="toast"></div>
+
+<main id="menu">
+  <section class="card">
+    <h1>뿡뿡 튜브</h1>
+    <p>엉덩이가 향한 반대쪽으로 튜브가 밀려요.<br>둘이 힘을 합쳐 결승점까지!</p>
+    <div id="chars"></div>
+    <div id="home">
+      <button class="go" id="solo">혼자 하기 <small>AI 친구와 함께</small></button>
+      <button class="go alt" id="host">친구 초대하기 <small>온라인 2인</small></button>
+      <form id="joinForm"><input id="code" maxlength="5" placeholder="방 코드" aria-label="방 코드" autocomplete="off" autocapitalize="characters"><button>들어가기</button></form>
+    </div>
+    <div id="wait" hidden>
+      <p>친구에게 방 코드를 알려 주세요</p>
+      <strong id="roomCode"></strong>
+      <button id="copy">초대 링크 복사</button>
+      <p id="waitMsg">친구를 기다리는 중…</p>
+      <button id="cancel">취소</button>
+    </div>
+    <p id="err" role="alert"></p>
+    <footer><span id="best"></span><button id="mute"></button></footer>
+  </section>
+</main>
+
+<div id="end" hidden>
+  <section class="card">
+    <h1>도착!</h1>
+    <p id="result"></p>
+    <button class="go" id="again">한 번 더</button>
+    <button id="toMenu">처음으로</button>
+  </section>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
