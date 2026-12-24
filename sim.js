@@ -6,18 +6,20 @@ const THRUST = 8.5, DRAG = 0.8, CURRENT = 0.9, GRAVITY = 18;
 const WALK = 2.6;              // 튜브 둘레를 도는 속도 (rad/s)
 const APART = 0.75;            // 두 사람 사이 최소 각도
 const GAS_USE = 0.4, GAS_FILL = 0.3;
+const COAST = 0.6;             // 안 밀 때 grip이 듣는 정도
 const TURBO = 4, BOOST_SPEED = 19;
-export const MAX_HEARTS = 3;
+export const MAX_HEARTS = 3, HEART_LIMIT = 10; // 물약으로 늘릴 수 있는 한계
 
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Sim {
   // authority=false 는 온라인 손님: 움직임만 미리 계산하고, 하트·체크포인트는 방장이 정한다.
-  constructor(authority = true) {
-    this.authority = authority;
+  // grip: 튜브가 덜 미끄러운 정도 (0 = 기본)
+  constructor(authority = true, grip = 0) {
+    this.authority = authority; this.grip = grip;
     this.t = 0; this.clock = 0;
     this.mode = 'count'; this.modeT = 3;
-    this.hearts = MAX_HEARTS; this.cp = 0; this.falls = 0;
+    this.hearts = this.maxHearts = MAX_HEARTS; this.cp = 0; this.falls = 0;
     this.taken = course.potatoes.map(() => false);
     this.events = [];
     this.players = [0, 1].map(() => ({ phi: 0, gas: 1, fart: false, dir: 0, want: false, dry: false }));
@@ -85,6 +87,18 @@ export class Sim {
 
     const i0 = Math.max(0, Math.min(c.n - 2, Math.floor(r.s)));
     const hx = Math.cos(c.h[i0]), hz = Math.sin(c.h[i0]);
+    if (r.grip && !r.air && !r.boosted) {
+      const m = Math.hypot(ax, az);
+      if (m > 1) {
+        // 옆으로 흐르던 속도를 미는 방향으로 돌린다. 그냥 없애면 장애물을 피하기가 더 어려워진다
+        const ux = ax / m, uz = az / m, side = r.vz * ux - r.vx * uz, slip = side * Math.min(1, r.grip * DT);
+        r.vx += uz * slip + ux * Math.abs(slip); r.vz += -ux * slip + uz * Math.abs(slip);
+      } else {
+        // 안 밀 때는 강 옆으로 흘러가는 것만 줄인다
+        const slip = (r.vz * hx - r.vx * hz) * r.grip * COAST * DT;
+        r.vx += hz * slip; r.vz -= hx * slip;
+      }
+    }
     if (r.air) { ax *= 0.4; az *= 0.4; }
     else {
       const push = CURRENT - (c.y[i0 + 1] - c.y[i0]) * 8; // 물살 + 비탈
@@ -186,8 +200,15 @@ export class Sim {
       r.taken[i] = true; r.turbo = TURBO; r.emit('potato', { i });
     });
     const next = course.stages[r.cp + 1];
-    if (next && r.s >= next.s && !r.air) { r.cp++; r.hearts = MAX_HEARTS; r.emit('cp', { n: r.cp }); }
+    if (next && r.s >= next.s && !r.air) { r.cp++; r.hearts = r.maxHearts; r.emit('cp', { n: r.cp }); }
     if (r.s >= course.finish && !r.air) { r.mode = 'done'; r.emit('done'); }
+  }
+
+  get canDrink() { return this.mode === 'run' && this.maxHearts < HEART_LIMIT; }
+  // 하트 물약: 이번 판 동안 하트 한 칸 추가
+  drink() {
+    if (!this.authority || !this.canDrink) return;
+    this.maxHearts++; this.hearts++; this.emit('potion');
   }
 
   hurt() {
@@ -211,7 +232,7 @@ export class Sim {
     return true;
   }
   respawn() {
-    if (this.hearts <= 0) { this.cp = Math.max(0, this.cp - 1); this.hearts = MAX_HEARTS; } // 한 구간 뒤로
+    if (this.hearts <= 0) { this.cp = Math.max(0, this.cp - 1); this.hearts = this.maxHearts; } // 한 구간 뒤로
     this.place();
     this.mode = 'run';
     this.emit('respawn');
@@ -221,7 +242,7 @@ export class Sim {
   pack() {
     const f = (v) => Math.round(v * 1000) / 1000;
     return {
-      t: f(this.t), c: f(this.clock), m: this.mode, mt: f(this.modeT), h: this.hearts, cp: this.cp, fl: this.falls,
+      t: f(this.t), c: f(this.clock), m: this.mode, mt: f(this.modeT), h: this.hearts, mh: this.maxHearts, cp: this.cp, fl: this.falls,
       b: [this.x, this.y, this.z, this.vx, this.vy, this.vz, this.th, this.w, this.s, this.inv, this.turbo, this.boosted].map(f), a: this.air ? 1 : 0,
       p: this.players.map((q) => [f(q.phi), f(q.gas), q.want ? 1 : 0, q.dir, q.dry ? 1 : 0]),
       k: this.taken.map((v) => (v ? 1 : 0)).join(''),
@@ -241,7 +262,7 @@ export class Sim {
     if (snap) this.s = s;
     const late = m.t + 0.06 - this.t;
     this.t += Math.abs(late) > 0.4 ? late : late * 0.1;
-    Object.assign(this, { clock: m.c, mode: m.m, modeT: m.mt, hearts: m.h, cp: m.cp, falls: m.fl, inv, turbo, boosted });
+    Object.assign(this, { clock: m.c, mode: m.m, modeT: m.mt, hearts: m.h, maxHearts: m.mh, cp: m.cp, falls: m.fl, inv, turbo, boosted });
     m.p.forEach(([phi, gas, want, dir, dry], i) => {
       const p = this.players[i];
       p.phi = wrap(p.phi + wrap(phi - p.phi) * (snap ? 1 : i === me ? 0.15 : 0.5));

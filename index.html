@@ -14,8 +14,10 @@
 
 <div id="hud" hidden>
   <div id="track"><div id="ticks"></div><div id="me">🍩</div><span id="flag">🏁</span></div>
-  <div id="info"><span id="time">0:00.0</span><span id="hearts"></span></div>
+  <div id="info"><span id="time">0:00.0</span><span id="hearts"></span><span class="coins"></span></div>
   <button id="quit">나가기</button>
+  <div id="work"><canvas id="farm" aria-label="알바생들이 일하는 모습"></canvas></div>
+  <button id="drink" hidden>🧪 <b></b><small>하트 +1 <kbd>E</kbd></small></button>
   <div id="gas">
     <div class="g mine"><b id="n0"></b><div class="bar"><i id="g0"></i><span>가스</span></div></div>
     <div class="g"><b id="n1"></b><div class="bar"><i id="g1"></i></div></div>
@@ -39,6 +41,7 @@
       <button class="go alt" id="host">친구 초대하기 <small>온라인 2인</small></button>
       <form id="joinForm"><input id="code" maxlength="5" placeholder="방 코드" aria-label="방 코드" autocomplete="off" autocapitalize="characters"><button>들어가기</button></form>
     </div>
+    <button id="openShop">🛒 상점 <span class="coins"></span></button>
     <div id="wait" hidden>
       <p>친구에게 방 코드를 알려 주세요</p>
       <strong id="roomCode"></strong>
@@ -50,6 +53,17 @@
     <footer><span id="best"></span><button id="mute"></button></footer>
   </section>
 </main>
+
+<div id="shop" hidden>
+  <section class="card">
+    <header><h1>상점</h1><span class="coins"></span></header>
+    <p id="shopMsg" role="status"></p>
+    <h2>튜브</h2><div id="tubes"></div>
+    <h2>물약</h2><div id="potions"></div>
+    <h2>고구마 가게 알바 <small id="rate"></small></h2><div id="workShop"></div><div id="alba"></div>
+    <button class="go" id="closeShop">돌아가기</button>
+  </section>
+</div>
 
 <div id="end" hidden>
   <section class="card">

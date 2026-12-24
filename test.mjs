@@ -3,6 +3,7 @@ import assert from 'node:assert';
 import { Sim, DT, wrap } from './sim.js';
 import { Buddy } from './ai.js';
 import { course } from './course.js';
+import { Wallet, TUBES, ALBA, albaCost, albaRate, betterTube, won } from './economy.js';
 
 function play(name, setup, limit = 900) {
   const sim = new Sim(), brains = setup(sim), ev = {}, where = {};
@@ -35,6 +36,31 @@ for (let i = 0; i < 6; i++) { const s = play('서툰 사람+AI', () => [clumsy(0
 // 하트 3개를 잃으면 한 구간 뒤로
 { const s = new Sim(); s.mode = 'run'; s.cp = 2; s.place(); for (let i = 0; i < 3; i++) { s.inv = 0; s.hurt(); }
   assert.equal(s.mode, 'over'); for (let i = 0; i < 200; i++) s.step(); assert.equal(s.cp, 1); assert.equal(s.hearts, 3); }
+
+// 덜 미끄러운 튜브: 옆으로 밀려난 뒤 비싼 튜브일수록 덜 흘러간다. 완주도 된다
+{ const slide = TUBES.map((t) => { const s = new Sim(true, t.grip); s.mode = 'run'; s.vz = 6; for (let i = 0; i < 40; i++) s.step(); return s.d; });
+  console.log('옆으로 미끄러진 거리', slide.map((v) => v.toFixed(2)).join(' > ')); assert(slide.every((v, i) => !i || v < slide[i - 1] - 0.1));
+  for (const t of TUBES.slice(1)) assert.equal(play(t.name, (s) => { s.grip = t.grip; return [clumsy(0), buddy(1)]; }).mode, 'done'); }
+
+// 하트 물약: 한 칸 늘고, 체크포인트와 부활 뒤에도 늘어난 만큼 찬다. 10칸까지
+{ const s = new Sim(); s.drink(); assert.equal(s.maxHearts, 3); s.mode = 'run'; s.drink(); assert.equal(s.hearts, 4);
+  for (let i = 0; i < 4; i++) s.hurt(); assert.equal(s.mode, 'over'); for (let i = 0; i < 200; i++) s.step(); assert.equal(s.hearts, 4);
+  for (let i = 0; i < 20; i++) s.drink(); assert.equal(s.maxHearts, 10);
+  const g = new Sim(false); g.unpack(JSON.parse(JSON.stringify(s.pack())), 1); assert.equal(g.maxHearts, 10); }
+
+// 돈과 알바
+{ const mem = {}, st = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } }; let now = 1e6; const w = new Wallet(st, () => now);
+  assert(!w.buyPotion() && !w.buyAlba(0) && !w.pickTube('melon')); assert.equal(w.read().coins, 0);
+  w.earn(2800); assert(w.pickTube('melon')); assert(w.buyPotion()); assert(w.buyAlba(0)); assert.equal(w.read().coins, 0);
+  assert(w.pickTube('donut') && w.pickTube('melon')); assert.deepEqual(w.read().owned, ['donut', 'melon']);
+  now += 10e3; w.tick(); assert.equal(w.read().coins, 10); now += 1e9; w.tick(); assert.equal(w.read().coins, 3610); // 오래 비워도 1시간어치
+  now -= 5e6; w.tick(); assert.equal(w.read().coins, 3610);
+  assert(w.usePotion() && !w.usePotion());
+  w.earn(1e30); for (let i = 0; i < 4; i++) for (let n = 0; n < 100; n++) assert(w.buyAlba(i)); // 단계 제한 없음
+  assert.deepEqual(w.read().alba, [101, 100, 100, 100]);
+  for (let i = 0; i < 4; i++) { const a = [1, 1, 1, 1], b = [...a]; b[i]++; assert(albaRate(b) > albaRate(a)); assert(albaCost(i, 1) > albaCost(i, 0)); }
+  mem['ppung.save'] = '{broken'; assert.equal(w.read().coins, 0); assert.equal(betterTube('donut', 'tire'), 'tire'); assert.equal(betterTube('melon', 'x'), 'melon');
+  assert.equal(won(9999.9), '9,999'); assert.equal(won(12345), '1.23만'); assert.equal(won(1e8), '1억'); assert.equal(ALBA.length, 4); }
 
 // 온라인: 손님 쪽 계산이 방장과 0.1초 늦은 신호로도 붙어 있는지
 { const host = new Sim(), guest = new Sim(false), q = [], b0 = new Buddy(0, true), b1 = new Buddy(1, true); let worst = 0, sum = 0, n = 0;

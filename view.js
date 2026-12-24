@@ -9,9 +9,9 @@ export const CHARS = {
   frog: { name: '개구리', skin: 0x5fc24a, shirt: 0xff8a1f, puff: 0x6fe3c1, css: '#ff8a1f', emoji: '🐸' },
 };
 
-const lam = (color, opt) => new THREE.MeshLambertMaterial({ color, ...opt });
-const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
-const box = (w, h, d, c, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), lam(c), x, y, z);
+export const lam = (color, opt) => new THREE.MeshLambertMaterial({ color, ...opt });
+export const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
+export const box = (w, h, d, c, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), lam(c), x, y, z);
 
 function canvasTex(size, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -76,7 +76,7 @@ function runs(test) {
   return out;
 }
 
-function character(id) {
+export function character(id) {
   const c = CHARS[id], g = new THREE.Group(), skin = c.skin, dark = 0x222222;
   // 얼굴이 +x(튜브 안쪽)를 보고, 엉덩이가 -x
   g.add(box(0.7, 0.85, 0.95, c.shirt, 0, 0.75, 0));
@@ -95,13 +95,13 @@ function character(id) {
   return g;
 }
 
-function makeRaft() {
+function makeRaft(tube) {
   const g = new THREE.Group();
-  const base = mesh(new THREE.TorusGeometry(1.5, 0.72, 14, 36), lam(0xe9b36c), 0, 0.45, 0); base.rotation.x = Math.PI / 2; g.add(base);
-  const ice = mesh(new THREE.TorusGeometry(1.5, 0.66, 14, 36), lam(0xff7fb6), 0, 0.62, 0); ice.rotation.x = Math.PI / 2; g.add(ice);
-  const cols = [0xffffff, 0xffe14d, 0x59d0ff, 0x8be36b];
+  const base = mesh(new THREE.TorusGeometry(1.5, 0.72, 14, 36), lam(tube.base), 0, 0.45, 0); base.rotation.x = Math.PI / 2; g.add(base);
+  const ice = mesh(new THREE.TorusGeometry(1.5, 0.66, 14, 36), lam(tube.top), 0, 0.62, 0); ice.rotation.x = Math.PI / 2; g.add(ice);
+  const cols = tube.dots;
   for (let i = 0; i < 34; i++) {
-    const a = rnd() * 6.28, r = 1.15 + rnd() * 0.7, s = box(0.3, 0.1, 0.1, cols[i % 4], Math.cos(a) * r, 0.62 + Math.sqrt(Math.max(0, 0.44 - (r - 1.5) ** 2)), Math.sin(a) * r);
+    const a = rnd() * 6.28, r = 1.15 + rnd() * 0.7, s = box(0.3, 0.1, 0.1, cols[i % cols.length], Math.cos(a) * r, 0.62 + Math.sqrt(Math.max(0, 0.44 - (r - 1.5) ** 2)), Math.sin(a) * r);
     s.rotation.y = rnd() * 6; s.castShadow = false; g.add(s);
   }
   return g;
@@ -133,7 +133,7 @@ export class View {
     Object.assign(this.sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 120 }); this.sun.shadow.bias = -0.0008; this.sun.shadow.normalBias = 0.05;
     this.scene.add(this.sun, this.sun.target);
     this.world(); this.obstacles(); this.puffs();
-    this.boat = new THREE.Group(); this.boat.add(makeRaft()); this.scene.add(this.boat);
+    this.boat = new THREE.Group(); this.scene.add(this.boat);
     this.people = []; this.camH = 0; this.fresh = true; this.shake = 0;
     this.arrow = this.makeArrow(); this.scene.add(this.arrow);
     addEventListener('resize', () => this.resize()); this.resize();
@@ -252,6 +252,12 @@ export class View {
     const s = new THREE.Shape(); s.moveTo(0, -0.28); s.lineTo(1.6, -0.28); s.lineTo(1.6, -0.75); s.lineTo(2.7, 0); s.lineTo(1.6, 0.75); s.lineTo(1.6, 0.28); s.lineTo(0, 0.28);
     const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; const g = new THREE.Group(); g.add(m); return g;
+  }
+
+  setTube(tube) {
+    if (this.tube === tube) return;
+    if (this.raft) this.boat.remove(this.raft);
+    this.tube = tube; this.raft = makeRaft(tube); this.boat.add(this.raft);
   }
 
   setPeople(ids) {

@@ -1,9 +1,12 @@
-import { Sim, DT, MAX_HEARTS } from './sim.js';
+import { Sim, DT } from './sim.js';
 import { course } from './course.js';
 import { Buddy } from './ai.js';
 import { View, CHARS } from './view.js';
 import { sfx, fart, unlock, setMuted, muted } from './sound.js';
 import { openRoom, newCode } from './net.js';
+import { Wallet, tubeOf, betterTube, stageReward, FINISH_REWARD, won } from './economy.js';
+import { initShop } from './shop.js';
+import { Farm } from './farm.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -12,6 +15,8 @@ const store = { get: (k) => localStorage.getItem('ppung.' + k), set: (k, v) => l
 let myChar = CHARS[store.get('char')] ? store.get('char') : 'bear';
 let view, sim, buddy, room = null, role = 'menu'; // menu | solo | host | guest
 let me = 0, peer = null, lastMsg = 0, sendAt = 0, outbox = [], sentKey = '', chars = [];
+let tube = 'donut', paid = 0, earned = 0; // 이번 판의 튜브, 돈을 받은 스테이지, 번 돈
+const wallet = new Wallet(localStorage);
 const keys = { l: false, r: false, f: false };
 
 // ---------- 메뉴 ----------
@@ -24,6 +29,7 @@ for (const [id, c] of Object.entries(CHARS)) {
 function pickChar() {
   for (const b of $('chars').children) b.setAttribute('aria-pressed', b.dataset.id === myChar);
   view.setPeople([myChar, other(myChar)]);
+  view.setTube(tubeOf(wallet.read().tube));
 }
 const other = (id) => { const k = Object.keys(CHARS); return k[(k.indexOf(id) + 1) % k.length]; };
 
@@ -32,28 +38,28 @@ function menu(err = '') {
   role = 'menu'; me = 0; sim = new Sim(); sim.mode = 'run';
   buddy = [new Buddy(0, true), new Buddy(1, true)]; // 메뉴 뒤에서는 AI 둘이 시범
   pickChar();
-  $('menu').hidden = false; $('hud').hidden = $('end').hidden = true; $('home').hidden = false; $('wait').hidden = true;
+  $('menu').hidden = $('openShop').hidden = false; $('hud').hidden = $('end').hidden = $('shop').hidden = true; $('home').hidden = false; $('wait').hidden = true;
   $('err').textContent = err; $('big').textContent = '';
   $('best').textContent = store.get('best') ? `최고 기록 ${fmt(+store.get('best'))}` : '';
   showMute();
 }
 const showMute = () => ($('mute').textContent = muted ? '소리 켜기' : '소리 끄기');
 $('mute').onclick = () => { setMuted(!muted); showMute(); };
-$('solo').onclick = () => { unlock(); start('solo', [myChar, other(myChar)]); };
+$('solo').onclick = () => { unlock(); start('solo', [myChar, other(myChar)], wallet.read().tube); };
 $('quit').onclick = $('toMenu').onclick = $('cancel').onclick = () => { room?.send({ k: 'bye', id: ID }); menu(); };
 $('again').onclick = () => {
-  if (role === 'guest') { room.send({ k: 'again', id: ID }); $('again').textContent = '친구를 기다리는 중…'; } else start(role, chars);
+  if (role === 'guest') { room.send({ k: 'again', id: ID }); $('again').textContent = '친구를 기다리는 중…'; } else start(role, chars, tube);
 };
 
-function start(r, ids) {
-  role = r; chars = ids; me = r === 'guest' ? 1 : 0;
-  sim = new Sim(r !== 'guest'); buddy = r === 'solo' ? [new Buddy(1)] : []; outbox = [];
-  view.setPeople(ids);
-  $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('again').textContent = '한 번 더';
+function start(r, ids, tubeId) {
+  role = r; chars = ids; tube = tubeOf(tubeId).id; paid = earned = 0; me = r === 'guest' ? 1 : 0;
+  sim = new Sim(r !== 'guest', tubeOf(tube).grip); buddy = r === 'solo' ? [new Buddy(1)] : []; outbox = [];
+  view.setPeople(ids); view.setTube(tubeOf(tube)); $('me').textContent = tubeOf(tube).icon;
+  $('menu').hidden = $('end').hidden = $('shop').hidden = true; $('hud').hidden = false; $('again').textContent = '한 번 더';
   $('n0').textContent = CHARS[ids[me]].emoji; $('n1').textContent = CHARS[ids[1 - me]].emoji;
   lastMsg = performance.now(); lastCount = 9; sentKey = '';
   toast(course.stages[0].name);
-  if (r === 'host') room.send({ k: 'start', to: peer, chars: ids });
+  if (r === 'host') room.send({ k: 'start', to: peer, chars: ids, tube });
 }
 
 // ---------- 온라인 ----------
@@ -62,7 +68,7 @@ let joinTimer = 0;
 function leaveRoom() { clearInterval(joinTimer); room?.close(); room = null; peer = null; }
 
 $('host').onclick = async () => {
-  unlock(); $('err').textContent = ''; $('home').hidden = true; $('wait').hidden = false;
+  unlock(); $('err').textContent = ''; $('home').hidden = $('openShop').hidden = true; $('wait').hidden = false;
   const code = newCode(); $('roomCode').textContent = code; $('waitMsg').textContent = '방을 만드는 중…'; $('copy').textContent = '초대 링크 복사';
   const r = await connect(code, hostMsg); if (!r) return;
   $('waitMsg').textContent = '친구를 기다리는 중…';
@@ -78,7 +84,7 @@ $('joinForm').onsubmit = async (e) => {
   $('err').textContent = '들어가는 중…';
   const r = await connect(code, guestMsg); if (!r) return;
   let tries = 0;
-  const hello = () => { if (peer) return clearInterval(joinTimer); if (++tries > 5) return menu('방을 찾지 못했어요. 코드를 확인해 주세요.'); room.send({ k: 'hello', id: ID, char: myChar }); };
+  const hello = () => { if (peer) return clearInterval(joinTimer); if (++tries > 5) return menu('방을 찾지 못했어요. 코드를 확인해 주세요.'); room.send({ k: 'hello', id: ID, char: myChar, tube: wallet.read().tube }); };
   hello(); joinTimer = setInterval(hello, 1200);
 };
 let connecting = 0;
@@ -94,21 +100,22 @@ async function connect(code, onMsg) {
 function hostMsg(m) {
   if (m.k === 'hello') {
     if (peer && peer !== m.id) return room.send({ k: 'full', to: m.id });
-    if (peer && role === 'host') return room.send({ k: 'start', to: peer, chars }); // 시작 신호를 놓친 경우
+    if (peer && role === 'host') return room.send({ k: 'start', to: peer, chars, tube }); // 시작 신호를 놓친 경우
     peer = m.id;
-    start('host', [myChar, CHARS[m.char] ? (m.char === myChar ? other(myChar) : m.char) : other(myChar)]);
+    start('host', [myChar, CHARS[m.char] ? (m.char === myChar ? other(myChar) : m.char) : other(myChar)], betterTube(wallet.read().tube, m.tube));
     return;
   }
   if (m.id !== peer || role !== 'host') return;
   lastMsg = performance.now();
   if (m.k === 'in') { buddy = []; sim.input(1, Math.sign(m.d) || 0, !!m.f); }
-  if (m.k === 'again' && sim.mode === 'done') start('host', chars);
+  if (m.k === 'potion') sim.drink();
+  if (m.k === 'again' && sim.mode === 'done') start('host', chars, tube);
   if (m.k === 'bye') { peer = null; buddy = [new Buddy(1)]; toast('친구가 나가서 AI가 도와줘요'); }
 }
 function guestMsg(m) {
   if (m.to && m.to !== ID) return;
   if (m.k === 'full') return menu('이미 두 명이 하고 있는 방이에요.');
-  if (m.k === 'start') { peer = 'host'; clearInterval(joinTimer); return start('guest', m.chars.filter((c) => CHARS[c])); }
+  if (m.k === 'start') { peer = 'host'; clearInterval(joinTimer); return start('guest', m.chars.filter((c) => CHARS[c]), m.tube); }
   if (m.k === 'bye' && m.id !== ID) return menu('방장이 나갔어요.');
   if (m.k === 'st' && role === 'guest') { lastMsg = performance.now(); sim.unpack(m.s, 1); m.e.forEach(onEvent); }
 }
@@ -126,6 +133,12 @@ function network(now) {
 
 // ---------- 조작 ----------
 const MAP = { KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', Space: 'f' };
+function drink() {
+  if (role === 'menu' || !sim.canDrink || !wallet.usePotion()) return;
+  if (role === 'guest') room.send({ k: 'potion', id: ID }); else sim.drink();
+}
+$('drink').onclick = () => { drink(); $('drink').blur(); };
+addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) drink(); });
 addEventListener('keydown', (e) => { if (role === 'menu' || !MAP[e.code]) return; e.preventDefault(); keys[MAP[e.code]] = true; });
 addEventListener('keyup', (e) => { if (MAP[e.code]) keys[MAP[e.code]] = false; });
 addEventListener('blur', () => { keys.l = keys.r = keys.f = false; });
@@ -146,25 +159,34 @@ function onEvent(e) {
   if (e.type === 'land') { view.shake = 0.3; view.burst(x, y, z, 0xbdf0ff, 24); }
   if (e.type === 'potato') view.burst(x, y, z, 0xffd84a, 20);
   if (role === 'menu') return;
-  if (e.type === 'cp') toast(`${e.n + 1}. ${course.stages[e.n].name}`);
+  if (e.type === 'cp') {
+    let got = '';
+    if (e.n > paid) { paid = e.n; got = `  💰 +${pay(stageReward(e.n))}`; } // 되돌아갔다 다시 지나면 돈은 없다
+    toast(`${e.n + 1}. ${course.stages[e.n].name}${got}`);
+  }
+  if (e.type === 'potion') { view.burst(x, y, z, 0xff5fa8, 20); toast('하트가 한 칸 늘었어요!'); }
   if (e.type === 'potato') toast('고구마 파워! 가스 무한!');
   if (e.type === 'over') toast('앗! 한 구간 뒤에서 다시!');
   if (e.type === 'done') finish();
 }
+function pay(n) { wallet.earn(n); earned += n; showMoney(); return won(n); }
 function finish() {
+  pay(FINISH_REWARD);
   const t = sim.clock, best = +store.get('best') || Infinity;
   if (t < best) store.set('best', t);
-  $('result').innerHTML = `걸린 시간 ${fmt(t)}<br>떨어진 횟수 ${sim.falls}번<br>${t < best ? '새로운 최고 기록!' : `최고 기록 ${fmt(best)}`}`;
+  $('result').innerHTML = `이번 판에 번 돈 💰 ${won(earned)}<br>걸린 시간 ${fmt(t)}<br>떨어진 횟수 ${sim.falls}번<br>${t < best ? '새로운 최고 기록!' : `최고 기록 ${fmt(best)}`}`;
   for (let i = 0; i < 5; i++) view.burst(sim.x, sim.y + 2, sim.z, [0xff5fa8, 0xffd84a, 0x59d0ff][i % 3], 20);
   setTimeout(() => { if (sim.mode === 'done' && role !== 'menu') $('end').hidden = false; }, 1200);
 }
 
 $('ticks').innerHTML = course.stages.slice(1).map((s) => `<i style="left:${(s.s / course.finish) * 100}%"></i>`).join('');
-const heartHtml = (n) => '❤️'.repeat(Math.max(0, n)) + '🤍'.repeat(MAX_HEARTS - Math.max(0, n));
+const hearts = (n, max) => (max > 5 ? `❤️ ${n}/${max}` : '❤️'.repeat(n) + '🤍'.repeat(max - n));
 function hud() {
   $('me').style.left = Math.min(100, (sim.s / course.finish) * 100) + '%';
   $('time').textContent = fmt(sim.clock);
-  if ($('hearts').dataset.n !== String(sim.hearts)) { $('hearts').dataset.n = sim.hearts; $('hearts').textContent = heartHtml(sim.hearts); }
+  $('hearts').textContent = hearts(Math.max(0, sim.hearts), sim.maxHearts);
+  const potions = wallet.read().potions;
+  $('drink').hidden = !potions || !sim.canDrink; $('drink').firstElementChild.textContent = potions;
   [sim.players[me], sim.players[1 - me]].forEach((p, i) => { const g = $('g' + i); g.style.transform = `scaleX(${p.gas})`; g.className = sim.turbo > 0 ? 'turbo' : p.dry ? 'dry' : ''; });
   $('keys').hidden = sim.clock > 15; // 조작 안내는 처음에만
   const n = Math.ceil(sim.modeT);
@@ -189,13 +211,15 @@ function frame(now) {
   if (role === 'menu' && sim.mode === 'done') menu($('err').textContent);
   else network(now);
   sim.players.forEach((p, i) => fart(i, role !== 'menu' && p.fart && sim.mode === 'run', sim.turbo > 0));
-  view.draw(sim, me, dt);
+  view.draw(sim, me, dt); farm.draw(dt);
   if (role !== 'menu') hud();
 }
 
 // 표지판에 쓰는 글자를 먼저 받아 둔다
 await document.fonts.load('40px Jua', '결승!0123456789. ' + course.stages.map((s) => s.name).join('')).catch(() => {});
 view = new View($('c'));
+const farm = new Farm($('farm'));
+const showMoney = initShop(wallet, () => view.setTube(tubeOf(wallet.read().tube)), farm);
 menu();
 const invited = new URLSearchParams(location.search).get('room');
 if (invited) $('code').value = invited.toUpperCase().slice(0, 5);
