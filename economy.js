@@ -20,7 +20,7 @@ export const ALBA = [
 const AWAY = 3600; // 게임을 꺼 둔 동안은 최대 1시간어치만
 
 export const stageReward = (n) => 100 * n; // n번째 스테이지
-export const FINISH_REWARD = 1000;
+export const FINISH_REWARD = 1000, COIN = 10;
 export const albaCost = (i, level) => Math.round(ALBA[i].price * ALBA[i].rate ** level);
 export const albaRate = ([men, wage, speed, tip]) => men * (1 + wage) * (1 + 0.2 * speed) * (1 + 0.25 * tip); // 1초에 버는 돈
 

@@ -2,11 +2,11 @@
 import assert from 'node:assert';
 import { Sim, DT, wrap } from './sim.js';
 import { Buddy } from './ai.js';
-import { course } from './course.js';
+import { courses, obstacleAt } from './course.js';
 import { Wallet, TUBES, ALBA, albaCost, albaRate, betterTube, won } from './economy.js';
 
-function play(name, setup, limit = 900) {
-  const sim = new Sim(), brains = setup(sim), ev = {}, where = {};
+function play(name, setup, limit = 900, map = 0) {
+  const sim = new Sim(true, 0, map), course = sim.course, brains = setup(sim), ev = {}, where = {};
   while (sim.mode !== 'done' && sim.t < limit) {
     for (const b of brains) b(sim);
     sim.step();
@@ -14,7 +14,7 @@ function play(name, setup, limit = 900) {
     sim.events.length = 0;
     assert(Number.isFinite(sim.x + sim.y + sim.z), 'NaN');
   }
-  console.log(name, sim.mode, sim.clock.toFixed(0) + '초', course.stages[sim.cp].name, 's=' + sim.s.toFixed(0) + '/' + course.finish, JSON.stringify(ev), JSON.stringify(where));
+  console.log(name, sim.mode, sim.clock.toFixed(0) + '초', course.stages[sim.cp].name, 's=' + sim.s.toFixed(0) + '/' + course.finish, `코인 ${sim.coins.filter(Boolean).length}/${course.coins.length}`, JSON.stringify(ev), JSON.stringify(where));
   return sim;
 }
 const buddy = (i, lead) => { const b = new Buddy(i, lead); return (s) => b.think(s, DT); };
@@ -22,11 +22,28 @@ const buddy = (i, lead) => { const b = new Buddy(i, lead); return (s) => b.think
 let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const clumsy = (i) => { const b = new Buddy(i, true); let left = 0, k = [0, false]; return (s) => { if ((left -= DT) <= 0) { b.think(s, 0.35); left = 0.25 + rnd() * 0.25; k = [s.players[i].dir, s.players[i].want]; if (rnd() < 0.2) k = [Math.sign(rnd() - 0.5), rnd() < 0.7]; } s.input(i, ...k); }; };
 
-{ const s = play('AI+AI', () => [buddy(0, true), buddy(1, true)]); assert.equal(s.mode, 'done'); }
-for (let i = 0; i < 6; i++) { const s = play('서툰 사람+AI', () => [clumsy(0), buddy(1)]); assert.equal(s.mode, 'done'); }
+for (const map of [0, 1]) {
+  console.log('---', courses[map].name);
+  { const s = play('AI+AI', () => [buddy(0, true), buddy(1, true)], 900, map); assert.equal(s.mode, 'done'); }
+  for (let i = 0; i < 6; i++) { const s = play('서툰 사람+AI', () => [clumsy(0), buddy(1)], 900, map); assert.equal(s.mode, 'done'); assert(s.coins.some(Boolean)); }
+}
 
 // 아무것도 안 누르면 AI 혼자 끝내 주지 않는다
 { const s = play('가만히 있기', () => [buddy(1)], 60); assert(s.s < 120); }
+// 눈썰매는 저절로 내려가지만 아무것도 안 하면 끝까지는 못 간다
+{ const s = play('눈썰매에서 가만히 있기', () => [buddy(1)], 300, 1); assert.notEqual(s.mode, 'done'); }
+
+// 코인: 길 안에 있고, 구덩이나 움직이지 않는 장애물과 겹치지 않고, 되살아나도 다시 생기지 않는다
+for (const c of courses) for (const q of c.coins) {
+  assert(!c.gap[Math.floor(q.s)] && Math.abs(q.d) < c.hw[Math.floor(q.s)] - 1.5);
+  for (const o of c.obstacles) if (['post', 'spike', 'rotor'].includes(o.type)) assert(Math.hypot(o.x - q.x, o.z - q.z) > o.r + 1, `${c.name} 코인 s=${q.s}`);
+}
+{ const s = new Sim(true, 0, 1); s.mode = 'run'; const q = s.course.coins[0]; Object.assign(s, { x: q.x, y: q.y, z: q.z, s: q.s }); s.step();
+  assert(s.coins[0]); assert.equal(s.events.filter((e) => e.type === 'coin' && e.i === 0).length, 1); s.place(); assert(s.coins[0]); }
+
+// 펭귄: 부딪히면 밀려나지만 하트는 그대로, 눈덩이는 하트를 깎는다
+for (const [type, lost] of [['waddle', 0], ['belly', 0], ['throw', 1]]) { const s = new Sim(true, 0, 1), o = s.course.obstacles.find((v) => v.type === type); s.mode = 'run'; s.cp = 7; s.inv = 0; s.t = 0.7;
+  const p = obstacleAt(s.course, o, s.t); Object.assign(s, { x: p.x + 1, y: p.y, z: p.z, s: p.s }); s.step(); assert.equal(s.hearts, 3 - lost, type); assert(Math.hypot(s.vx, s.vz) > 5); }
 
 // 추진 방향: 뒤에서 뀌면 앞으로, 오른쪽으로 옮기면 왼쪽으로 밀린다
 { const s = new Sim(); s.mode = 'run'; s.players[0].phi = Math.PI; s.players[1].phi = 0;
@@ -63,7 +80,7 @@ for (let i = 0; i < 6; i++) { const s = play('서툰 사람+AI', () => [clumsy(0
   assert.equal(won(9999.9), '9,999'); assert.equal(won(12345), '1.23만'); assert.equal(won(1e8), '1억'); assert.equal(ALBA.length, 4); }
 
 // 온라인: 손님 쪽 계산이 방장과 0.1초 늦은 신호로도 붙어 있는지
-{ const host = new Sim(), guest = new Sim(false), q = [], b0 = new Buddy(0, true), b1 = new Buddy(1, true); let worst = 0, sum = 0, n = 0;
+for (const map of [0, 1]) { const host = new Sim(true, 0, map), guest = new Sim(false, 0, map), q = [], b0 = new Buddy(0, true), b1 = new Buddy(1, true); let worst = 0, sum = 0, n = 0;
   for (let i = 0; i < 60 * 60; i++) {
     b0.think(host, DT); b1.think(host, DT); host.step(); host.events.length = 0;
     guest.input(1, host.players[1].dir, host.players[1].want); guest.step();
@@ -72,4 +89,4 @@ for (let i = 0; i < 6; i++) { const s = play('서툰 사람+AI', () => [clumsy(0
     if (host.mode === 'run' && guest.mode === 'run') { const e = Math.hypot(host.x - guest.x, host.z - guest.z); worst = Math.max(worst, e); sum += e; n++; }
   }
   console.log('온라인 오차 평균', (sum / n).toFixed(2), '최대', worst.toFixed(2)); assert(sum / n < 0.8); }
-console.log('모두 통과, 코스 길이', course.finish);
+console.log('모두 통과, 코스 길이', courses.map((c) => c.finish).join(', '));

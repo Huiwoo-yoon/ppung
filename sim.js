@@ -1,5 +1,5 @@
 // 게임 규칙과 물리. 화면과 무관해서 node로도 돌릴 수 있다 (test.mjs).
-import { course, obstacleAt, RAFT_R } from './course.js';
+import { courses, obstacleAt, RAFT_R } from './course.js';
 
 export const DT = 1 / 60;
 const THRUST = 8.5, DRAG = 0.8, CURRENT = 0.9, GRAVITY = 18;
@@ -8,6 +8,8 @@ const APART = 0.75;            // 두 사람 사이 최소 각도
 const GAS_USE = 0.4, GAS_FILL = 0.3;
 const COAST = 0.6;             // 안 밀 때 grip이 듣는 정도
 const TURBO = 4, BOOST_SPEED = 19;
+const HURTS = new Set(['spike', 'ball', 'throw']), PENGUINS = new Set(['waddle', 'belly']);
+export const hurts = (o) => HURTS.has(o.type);
 export const MAX_HEARTS = 3, HEART_LIMIT = 10; // 물약으로 늘릴 수 있는 한계
 
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -15,12 +17,15 @@ export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export class Sim {
   // authority=false 는 온라인 손님: 움직임만 미리 계산하고, 하트·체크포인트는 방장이 정한다.
   // grip: 튜브가 덜 미끄러운 정도 (0 = 기본)
-  constructor(authority = true, grip = 0) {
+  // map: 0 강, 1 눈썰매
+  constructor(authority = true, grip = 0, map = 0) {
+    const course = this.course = courses[map];
     this.authority = authority; this.grip = grip;
     this.t = 0; this.clock = 0;
     this.mode = 'count'; this.modeT = 3;
     this.hearts = this.maxHearts = MAX_HEARTS; this.cp = 0; this.falls = 0;
     this.taken = course.potatoes.map(() => false);
+    this.coins = course.coins.map(() => false); // 한 판에 한 번만 먹을 수 있다
     this.events = [];
     this.players = [0, 1].map(() => ({ phi: 0, gas: 1, fart: false, dir: 0, want: false, dry: false }));
     this.place();
@@ -28,6 +33,7 @@ export class Sim {
   emit(type, data) { if (this.authority) this.events.push({ type, ...data }); }
 
   place() {
+    const course = this.course;
     const p = course.at(course.stages[this.cp].s);
     Object.assign(this, { x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, th: p.h, w: 0, s: course.stages[this.cp].s, d: 0, air: false, inv: 2, turbo: 0, boosted: 0 });
     this.players[0].phi = Math.PI - 0.5; this.players[1].phi = Math.PI + 0.5;
@@ -68,7 +74,7 @@ export class Sim {
   }
 
   physics(play) {
-    const c = course, r = this;
+    const c = this.course, r = this;
     let ax = 0, az = 0;
     for (const p of r.players) {
       if (r.turbo > 0) { p.gas = 1; p.dry = false; }
@@ -101,7 +107,7 @@ export class Sim {
     }
     if (r.air) { ax *= 0.4; az *= 0.4; }
     else {
-      const push = CURRENT - (c.y[i0 + 1] - c.y[i0]) * 8; // 물살 + 비탈
+      const slope = c.y[i0 + 1] - c.y[i0], push = CURRENT - slope * (slope < 0 ? c.pull : 8); // 물살 + 비탈
       ax += hx * push; az += hz * push;
       if (c.boost[i0] && play) {
         const v = r.vx * hx + r.vz * hz;
@@ -125,7 +131,7 @@ export class Sim {
   }
 
   edges(L) {
-    const c = course, r = this, i = L.i, nx = -Math.sin(c.h[i]), nz = Math.cos(c.h[i]);
+    const c = this.course, r = this, i = L.i, nx = -Math.sin(c.h[i]), nz = Math.cos(c.h[i]);
     const side = Math.sign(L.d), wall = side > 0 ? c.wr[i] : c.wl[i], lim = c.hw[i] - RAFT_R;
     const over = Math.abs(L.d) - lim;
     if (c.gap[i]) return;
@@ -145,7 +151,7 @@ export class Sim {
   }
 
   vertical(i) {
-    const c = course, r = this;
+    const c = this.course, r = this;
     const f = Math.max(0, Math.min(1, r.s - i)), j = Math.min(c.n - 1, i + 1);
     const ground = c.y[i] + (c.y[j] - c.y[i]) * f;
     if (c.gap[i]) {
@@ -161,20 +167,21 @@ export class Sim {
 
   hits() {
     const r = this;
-    for (const o of course.obstacles) {
-      if (o.type !== 'ball' && Math.abs(o.s - r.s) > 14) continue;
-      const p = obstacleAt(o, r.t);
+    for (const [i, o] of r.course.obstacles.entries()) {
+      if (o.s !== undefined && Math.abs(o.s - r.s) > 14) continue;
+      const p = obstacleAt(r.course, o, r.t);
       if (Math.abs(p.s - r.s) > 14 || r.y > p.y + 2.5) continue;
       if (o.type === 'rotor') this.hitArm(o, p);
       const dx = r.x - p.x, dz = r.z - p.z, dist = Math.hypot(dx, dz) || 0.01, min = o.r + RAFT_R;
       if (dist >= min) continue;
       const nx = dx / dist, nz = dz / dist;
       r.x = p.x + nx * min; r.z = p.z + nz * min;
-      const vn = r.vx * nx + r.vz * nz, hurt = o.type === 'spike' || o.type === 'ball';
-      const kick = hurt ? 9 : 3;
+      const vn = r.vx * nx + r.vz * nz, hurt = hurts(o), penguin = PENGUINS.has(o.type);
+      const kick = hurt ? 9 : penguin ? 7 : 3;
       if (vn < kick) { r.vx += nx * (kick - vn); r.vz += nz * (kick - vn); }
       r.w += (r.vx * nz - r.vz * nx) * 0.12;
       if (hurt && r.inv <= 0) this.hurt();
+      else if (penguin && vn < kick) { r.w += Math.sign(r.w || 1) * 1.5; r.emit('penguin', { i }); } // 부딪히면 빙글
       else r.emit('bounce', { v: Math.abs(vn) + 3 });
     }
   }
@@ -193,8 +200,12 @@ export class Sim {
   }
 
   progress() {
-    const r = this;
+    const r = this, course = r.course;
     if (!r.authority) return;
+    course.coins.forEach((q, i) => {
+      if (r.coins[i] || Math.hypot(q.x - r.x, q.z - r.z) > RAFT_R + 0.9 || Math.abs(r.y - q.y) > 3) return;
+      r.coins[i] = true; r.emit('coin', { i });
+    });
     course.potatoes.forEach((q, i) => {
       if (r.taken[i] || Math.hypot(q.x - r.x, q.z - r.z) > RAFT_R + 1.2) return;
       r.taken[i] = true; r.turbo = TURBO; r.emit('potato', { i });
@@ -245,7 +256,7 @@ export class Sim {
       t: f(this.t), c: f(this.clock), m: this.mode, mt: f(this.modeT), h: this.hearts, mh: this.maxHearts, cp: this.cp, fl: this.falls,
       b: [this.x, this.y, this.z, this.vx, this.vy, this.vz, this.th, this.w, this.s, this.inv, this.turbo, this.boosted].map(f), a: this.air ? 1 : 0,
       p: this.players.map((q) => [f(q.phi), f(q.gas), q.want ? 1 : 0, q.dir, q.dry ? 1 : 0]),
-      k: this.taken.map((v) => (v ? 1 : 0)).join(''),
+      k: this.taken.map((v) => (v ? 1 : 0)).join(''), n: this.coins.map((v) => (v ? 1 : 0)).join(''),
     };
   }
   // me = 내 자리. 내 입력은 화면에 바로 반영돼 있으므로 되돌리지 않고 살짝만 맞춘다.
@@ -269,6 +280,6 @@ export class Sim {
       p.gas = gas; p.dry = !!dry;
       if (i !== me) { p.want = !!want; p.dir = dir; }
     });
-    this.taken = [...m.k].map((v) => v === '1');
+    this.taken = [...m.k].map((v) => v === '1'); this.coins = [...m.n].map((v) => v === '1');
   }
 }

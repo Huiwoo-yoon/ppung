@@ -1,6 +1,8 @@
-// three.js 화면: 강, 절벽, 장애물, 튜브, 캐릭터, 방귀 구름
+// three.js 화면: 강과 눈길, 절벽, 장애물, 펭귄, 튜브, 캐릭터, 방귀 구름
 import * as THREE from 'three';
-import { course, obstacleAt } from './course.js';
+import { courses, obstacleAt } from './course.js';
+
+let course = courses[0]; // 지금 그려 둔 맵
 
 export const CHARS = {
   bear: { name: '곰', skin: 0xb9783f, shirt: 0xe5484d, puff: 0x9bdc4a, css: '#e5484d', emoji: '🐻' },
@@ -20,6 +22,8 @@ function canvasTex(size, draw, rx = 1, ry = 1) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
+const UP = new THREE.Vector3(0, 1, 0);
+const hwOf = (s) => course.hw[Math.floor(s)], wallH = (s, side) => 2.6 + Math.sin(s * 0.13 + side) * 1.1;
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 // 물: 하얀 물결 무늬 (가장자리에서 이어지도록 아홉 번 겹쳐 그림)
@@ -34,6 +38,17 @@ const waterTex = () => canvasTex(512, (g, n) => {
       g.quadraticCurveTo(x + ox + Math.cos(a) * l / 2 - Math.sin(a) * b, y + oy + Math.sin(a) * l / 2 + Math.cos(a) * b, x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); g.stroke();
     }
   }
+});
+// 눈길: 썰매 자국과 반짝이
+const snowTex = () => canvasTex(512, (g, n) => {
+  g.fillStyle = '#d3e8f8'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 26; i++) { // 길 방향(가로)으로 난 자국
+    const y = rnd() * n, x = rnd() * n, l = 90 + rnd() * 220;
+    g.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,.8)' : 'rgba(142,190,228,.6)';
+    for (const ox of [-n, 0]) g.fillRect(x + ox, y, l, 3 + rnd() * 5);
+  }
+  g.fillStyle = '#fff';
+  for (let i = 0; i < 90; i++) { g.beginPath(); g.arc(rnd() * n, rnd() * n, 1 + rnd() * 2.5, 0, 7); g.fill(); }
 });
 // 벽: 블록 장난감 같은 올록볼록 무늬
 const studTex = () => canvasTex(128, (g, n) => {
@@ -119,24 +134,83 @@ function spikes(r, n) {
   return g;
 }
 
+function pine() {
+  const g = new THREE.Group(); g.add(mesh(new THREE.CylinderGeometry(0.4, 0.5, 1.6, 8), lam(0x8a5a33), 0, 0.6, 0));
+  for (const [y, r] of [[2, 1.7], [3.3, 1.35], [4.5, 0.95]]) g.add(mesh(new THREE.ConeGeometry(r, 1.9, 9), lam(0x23854a), 0, y, 0), mesh(new THREE.ConeGeometry(r * 0.62, 1.15, 9), lam(0xffffff), 0, y + 0.45, 0));
+  return g;
+}
+function snowman(r) {
+  const g = new THREE.Group(), w = lam(0xffffff), k = lam(0x222222);
+  g.add(mesh(new THREE.SphereGeometry(r * 1.05, 16, 12), w, 0, 0.8, 0), mesh(new THREE.SphereGeometry(r * 0.72, 16, 12), w, 0, 2.2, 0));
+  g.add(box(1.1, 0.12, 1.1, 0x222222, 0, 2.85, 0), box(0.75, 0.6, 0.75, 0x222222, 0, 3.2, 0));
+  const scarf = mesh(new THREE.TorusGeometry(r * 0.6, 0.17, 8, 18), lam(0xe5484d), 0, 1.7, 0); scarf.rotation.x = Math.PI / 2; g.add(scarf);
+  for (const z of [-0.25, 0.25]) g.add(mesh(new THREE.SphereGeometry(0.1, 8, 6), k, -0.72, 2.35, z)); // 내려오는 쪽을 본다
+  const nose = mesh(new THREE.ConeGeometry(0.13, 0.7, 8), lam(0xff8a1f), -1.05, 2.15, 0); nose.rotation.z = Math.PI / 2; g.add(nose);
+  return g;
+}
+// 얼굴이 +x를 본다
+function penguin(scarf) {
+  const g = new THREE.Group(), body = new THREE.Group(), navy = lam(0x2f4678), white = lam(0xffffff), orange = lam(0xff9a1f); g.add(body);
+  const part = (r, m, x, y, z, sx, sy, sz) => { const o = mesh(new THREE.SphereGeometry(r, 16, 12), m, x, y, z); o.scale.set(sx, sy, sz); body.add(o); return o; };
+  part(1, navy, 0, 1.25, 0, 0.95, 1.2, 1); part(0.9, white, 0.22, 1.15, 0, 0.92, 1.1, 0.85);
+  part(0.72, navy, 0.05, 2.65, 0, 1, 0.95, 1); part(0.5, white, 0.34, 2.55, 0, 0.8, 0.85, 1.05);
+  for (const z of [-0.24, 0.24]) part(0.11, lam(0x111111), 0.7, 2.75, z, 0.7, 1, 1);
+  const beak = mesh(new THREE.ConeGeometry(0.2, 0.55, 8), orange, 0.95, 2.48, 0); beak.rotation.z = -Math.PI / 2; body.add(beak);
+  const ring = mesh(new THREE.TorusGeometry(0.62, 0.17, 8, 20), lam(scarf), 0.05, 2.08, 0); ring.rotation.x = Math.PI / 2; body.add(ring);
+  const wings = [-1, 1].map((s) => { const h = new THREE.Group(); h.position.set(0, 1.9, s * 0.88); const w = mesh(new THREE.SphereGeometry(0.5, 10, 8), navy, 0, -0.55, 0); w.scale.set(0.55, 1.3, 0.25); h.add(w); h.rotation.x = -s * 0.35; body.add(h); return h; });
+  for (const z of [-0.42, 0.42]) { const f = mesh(new THREE.SphereGeometry(0.34, 10, 8), orange, 0.3, 0.1, z); f.scale.set(1.3, 0.4, 0.9); body.add(f); }
+  g.userData = { body, wings };
+  return g;
+}
+const SCARVES = [0xe5484d, 0xffc21a, 0x3fae5a, 0xa35be0, 0xff7fb6];
+function icicles(r) {
+  const g = new THREE.Group(), m = lam(0x3c6fe0, { flatShading: true }), geo = new THREE.ConeGeometry(0.55, 2.9, 5);
+  for (let i = 0; i < 7; i++) { const a = i * 1.05, q = i ? r * 0.62 : 0, c = mesh(geo, m, Math.cos(a) * q, i ? 0.7 : 1.1, Math.sin(a) * q); c.rotation.set(Math.sin(a) * 0.45 * !!i, 0, -Math.cos(a) * 0.45 * !!i); g.add(c); }
+  return g;
+}
+// 튜브 밑에 붙는 나무 썰매. 앞이 +x
+function makeSled() {
+  const g = new THREE.Group();
+  for (const z of [-1.75, 1.75]) {
+    g.add(box(6.2, 0.2, 0.26, 0xd6303a, 0, 0, z));
+    const curl = mesh(new THREE.TorusGeometry(0.75, 0.13, 8, 16, Math.PI * 1.1), lam(0xd6303a), 3.1, 0.75, z); curl.rotation.z = -Math.PI / 2; g.add(curl);
+  }
+  for (let i = 0; i < 7; i++) g.add(box(0.62, 0.14, 4, i % 2 ? 0xd99a55 : 0xb87538, i * 0.92 - 2.75, 0.2, 0));
+  return g;
+}
+
 export class View {
   constructor(canvas) {
     this.r = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.r.setPixelRatio(Math.min(devicePixelRatio, 1.75));
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x8fdcff); this.scene.fog = new THREE.Fog(0x8fdcff, 70, 190);
+    this.scene.background = new THREE.Color(); this.scene.fog = new THREE.Fog(0, 70, 190);
     this.cam = new THREE.PerspectiveCamera(55, 1, 0.1, 260);
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x9fc6d8, 2.1));
+    this.sky = new THREE.HemisphereLight(0xffffff, 0x9fc6d8, 2.1); this.scene.add(this.sky);
     this.sun = new THREE.DirectionalLight(0xfff2d6, 2.2);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1536, 1536);
     Object.assign(this.sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 120 }); this.sun.shadow.bias = -0.0008; this.sun.shadow.normalBias = 0.05;
     this.scene.add(this.sun, this.sun.target);
-    this.world(); this.obstacles(); this.puffs();
+    this.puffs(); this.snowfall();
     this.boat = new THREE.Group(); this.scene.add(this.boat);
+    this.sled = makeSled(); this.boat.add(this.sled); this.tilt = new THREE.Vector3(0, 1, 0);
     this.people = []; this.camH = 0; this.fresh = true; this.shake = 0;
     this.arrow = this.makeArrow(); this.scene.add(this.arrow);
     addEventListener('resize', () => this.resize()); this.resize();
+  }
+  setMap(id) {
+    if (this.map === id) return;
+    this.map = id; course = courses[id];
+    if (this.stage) {
+      this.scene.remove(this.stage);
+      this.stage.traverse((o) => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } o.dispose?.(); });
+    }
+    this.stage = new THREE.Group(); this.scene.add(this.stage); this.signs = []; this.hops = {}; this.fresh = true;
+    const sky = course.snow ? 0xa9d3f5 : 0x8fdcff; this.scene.background.set(sky); this.scene.fog.color.set(sky);
+    this.sky.intensity = course.snow ? 1.7 : 2.1; // 흰 눈이 하얗게 날아가지 않게
+    this.sled.visible = this.flakes.visible = course.snow;
+    this.world(); this.obstacles();
   }
   resize() {
     this.r.setSize(innerWidth, innerHeight, false);
@@ -146,10 +220,10 @@ export class View {
   }
 
   world() {
-    const c = course, S = this.scene, side = THREE.DoubleSide, stud = studTex(), M = (color) => lam(color, { map: stud, side });
-    this.water = waterTex();
+    const c = course, S = this.stage, side = THREE.DoubleSide, stud = studTex(), M = (color) => lam(color, { map: stud, side });
+    this.water = c.snow ? snowTex() : waterTex();
     const waterMat = new THREE.MeshLambertMaterial({ map: this.water, side });
-    const cliff = M(0xc9793b), grass = M(0x57b947), rim = M(0xe8632c), rock = M(0xa9562c), ramp = M(0xffc93c);
+    const [cliff, grass, rim, rock, ramp] = (c.snow ? [0x7fb2de, 0xf4faff, 0x3f8fd6, 0x6f93b8, 0xffc93c] : [0xc9793b, 0x57b947, 0xe8632c, 0xa9562c, 0xffc93c]).map(M);
     for (const [a, b] of runs((i) => !c.gap[i])) {
       const end = Math.min(b, c.n - 1), last = c.gap[end] ? end - 1 : end;
       S.add(strip(a, last, (i) => [[-c.hw[i], 0], [0, 0], [c.hw[i], 0]], waterMat, 0.07));
@@ -161,7 +235,7 @@ export class View {
     }
     for (const [wall, sg] of [[c.wl, -1], [c.wr, 1]]) {
       for (const [a, b] of runs((i) => wall[i] && !c.gap[i])) {
-        const w = (i) => c.hw[i], H = (i) => 2.6 + Math.sin(i * 0.13 + sg) * 1.1;
+        const w = (i) => c.hw[i], H = (i) => wallH(i, sg);
         S.add(strip(a, b, (i) => [[sg * w(i), -0.3], [sg * w(i), 0.9], [sg * (w(i) + 0.5), 1]], rim, 0.25));
         S.add(strip(a, b, (i) => [[sg * (w(i) + 0.5), 1], [sg * (w(i) + 0.7), H(i)]], cliff, 0.25));
         S.add(strip(a, b, (i) => [[sg * (w(i) + 0.4), H(i)], [sg * (w(i) + 0.4), H(i) + 0.7], [sg * (w(i) + 5.5), H(i) + 0.9], [sg * (w(i) + 6), -30]], grass, 0.2));
@@ -185,7 +259,7 @@ export class View {
     for (let i = 6; i < c.n - 6; i += 9) {
       const sg = rnd() < 0.5 ? -1 : 1, wall = sg < 0 ? c.wl : c.wr;
       if (!wall[i] || !wall[i - 3] || !wall[i + 3] || c.gap[i] || c.stages.some((q) => Math.abs(q.s - i) < 14) || rnd() < 0.3) continue; // 표지판은 가리지 않게
-      const p = c.at(i, sg * (c.hw[i] + 2.8)), t = palm(); t.position.set(p.x, c.y[i] + 2.6 + Math.sin(i * 0.13 + sg) * 1.1 + 0.6, p.z); t.rotation.y = rnd() * 6; t.scale.setScalar(0.75 + rnd() * 0.45); S.add(t);
+      const p = c.at(i, sg * (c.hw[i] + 2.8)), t = c.snow ? pine() : palm(); t.position.set(p.x, c.y[i] + wallH(i, sg) + 0.6, p.z); t.rotation.y = rnd() * 6; t.scale.setScalar(0.75 + rnd() * 0.45); S.add(t);
     }
     const cm = lam(0xffffff, { fog: true }), cg = new THREE.IcosahedronGeometry(1, 1);
     const clouds = new THREE.InstancedMesh(cg, cm, 260), M4 = new THREE.Matrix4();
@@ -207,13 +281,21 @@ export class View {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     x.fillText(text, 512, 84);
     const b = new THREE.Mesh(new THREE.PlaneGeometry(w * 2 + 0.8, (w * 2 + 0.8) * 0.156), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide })); b.position.y = 7; b.rotation.y = -Math.PI / 2; b.castShadow = true;
-    g.add(b); g.position.set(p.x, p.y, p.z); g.rotation.y = -p.h; this.scene.add(g); (this.signs ||= []).push({ s, b });
+    g.add(b); g.position.set(p.x, p.y, p.z); g.rotation.y = -p.h; this.stage.add(g); this.signs.push({ s, b });
   }
 
   obstacles() {
-    this.obs = course.obstacles.map((o) => {
+    this.obs = course.obstacles.map((o, i) => {
       let g = new THREE.Group();
-      if (o.type === 'post' || o.type === 'slider') {
+      if (o.type === 'waddle' || o.type === 'belly') g = penguin(SCARVES[i % 5]);
+      else if (o.type === 'throw') {
+        g = mesh(new THREE.IcosahedronGeometry(o.r, 2), lam(0xffffff));
+        // 던지는 펭귄은 벽 위에 서 있다
+        const p = penguin(SCARVES[i % 5]), q = course.at(o.s, o.side * (hwOf(o.s) + 2.2));
+        p.position.set(q.x, q.y + wallH(o.s, o.side) + 0.8, q.z); p.rotation.y = -q.h + o.side * Math.PI / 2; this.stage.add(p); g.userData.who = p;
+      } else if (course.snow && o.type === 'post') g = i % 2 ? pine() : snowman(o.r);
+      else if (course.snow && o.type === 'spike') g = icicles(o.r);
+      else if (o.type === 'post' || o.type === 'slider') {
         const col = o.type === 'post' ? 0xffc21a : 0xa35be0;
         g.add(mesh(new THREE.CylinderGeometry(o.r, o.r * 1.1, 6, 16), lam(col), 0, 2, 0), mesh(new THREE.CylinderGeometry(o.r * 1.15, o.r * 1.15, 0.5, 16), lam(0xffffff), 0, 5, 0), mesh(new THREE.CylinderGeometry(o.r * 1.12, o.r * 1.12, 0.5, 16), lam(0xffffff), 0, 1.6, 0));
       } else if (o.type === 'spike') g = spikes(o.r, 26);
@@ -224,14 +306,17 @@ export class View {
         for (let i = -5; i < 5; i++) arm.add(box(1, 0.95, 0.95, i % 2 ? 0xffffff : 0xe5484d, i + 0.5, 1, 0));
         g.add(arm); g.userData.arm = arm;
       }
-      this.scene.add(g); return g;
+      this.stage.add(g); return g;
     });
     this.potatoes = course.potatoes.map((p) => {
       const g = new THREE.Group(), body = mesh(new THREE.SphereGeometry(0.75, 14, 10), lam(0xb0427a)); body.scale.set(1.6, 0.85, 0.85); body.rotation.z = 0.4; g.add(body);
       const cut = mesh(new THREE.SphereGeometry(0.5, 12, 8), lam(0xffd84a)); cut.position.set(0.85, 0.38, 0); g.add(cut);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.12, 8, 28), new THREE.MeshBasicMaterial({ color: 0xfff27a })); ring.rotation.x = Math.PI / 2; ring.position.y = -1; g.add(ring);
-      g.position.set(p.x, p.y + 1.3, p.z); this.scene.add(g); return g;
+      g.position.set(p.x, p.y + 1.3, p.z); this.stage.add(g); return g;
     });
+    const disc = new THREE.CylinderGeometry(0.62, 0.62, 0.16, 20); disc.rotateX(Math.PI / 2);
+    this.coins = new THREE.InstancedMesh(disc, lam(0xffc400, { emissive: 0x9a6200 }), course.coins.length);
+    this.coins.castShadow = true; this.coins.frustumCulled = false; this.stage.add(this.coins);
   }
 
   puffs() {
@@ -240,6 +325,11 @@ export class View {
     this.pm.frustumCulled = false; this.scene.add(this.pm);
     const c = new THREE.Color(1, 1, 1), z = new THREE.Matrix4().makeScale(0, 0, 0);
     for (let i = 0; i < this.N; i++) { this.pm.setColorAt(i, c); this.pm.setMatrixAt(i, z); }
+  }
+  snowfall() {
+    const n = 420, a = new Float32Array(n * 3); this.flakeAt = Array.from({ length: n }, () => [rnd() * 60, rnd() * 34, rnd() * 60, 2 + rnd() * 3]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3));
+    this.flakes = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.24, transparent: true, opacity: 0.9 })); this.flakes.frustumCulled = false; this.scene.add(this.flakes);
   }
   puff(x, y, z, vx, vy, vz, color, size, life) {
     const i = (this.pi = (this.pi + 1) % this.N);
@@ -253,6 +343,9 @@ export class View {
     const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; const g = new THREE.Group(); g.add(m); return g;
   }
+
+  // 내리막에서는 카메라가 앞쪽 비탈을 내려다본다
+  dip(sim) { return course.snow ? Math.max(-2.5, course.at(Math.min(course.n - 3, sim.s + 9)).y - course.at(sim.s).y) * 0.6 : 0; }
 
   setTube(tube) {
     if (this.tube === tube) return;
@@ -268,7 +361,16 @@ export class View {
 
   draw(sim, me, dt) {
     const t = sim.t, bob = sim.air || sim.mode === 'fall' ? 0 : Math.sin(t * 2.6) * 0.09;
-    const b = this.boat; b.position.set(sim.x, sim.y + bob, sim.z); b.rotation.set(0, -sim.th, 0);
+    const b = this.boat, yaw = (v) => new THREE.Quaternion().setFromAxisAngle(UP, v);
+    const i0 = Math.max(0, Math.min(course.n - 2, Math.floor(sim.s))), slope = course.snow && !course.gap[i0] && sim.mode !== 'fall' ? course.y[i0 + 1] - course.y[i0] : 0;
+    if (!sim.air) this.tilt.lerp(new THREE.Vector3(-slope * Math.cos(course.h[i0]), 1, -slope * Math.sin(course.h[i0])).normalize(), Math.min(1, dt * 8)).normalize();
+    const lean = new THREE.Quaternion().setFromUnitVectors(UP, this.tilt); // 눈썰매는 비탈을 따라 기운다
+    b.position.set(sim.x, sim.y + (course.snow ? 0.1 : bob), sim.z); b.quaternion.copy(lean).multiply(yaw(-sim.th));
+    this.sled.rotation.y = sim.th - this.camH; // 튜브는 돌아도 썰매는 앞을 본다
+    if (course.snow && sim.mode === 'run' && !sim.air && dt && Math.random() < Math.hypot(sim.vx, sim.vz) * dt * 3) {
+      const sd = Math.random() < 0.5 ? -1.4 : 1.4, hx = Math.cos(this.camH), hz = Math.sin(this.camH);
+      this.puff(sim.x - hx * 2 - hz * sd, sim.y + 0.3, sim.z - hz * 2 + hx * sd, sim.vx * 0.4 - hz * sd * 2, 1.5 + Math.random() * 2, sim.vz * 0.4 + hx * sd * 2, 0xffffff, 0.4 + Math.random() * 0.4, 0.4);
+    }
     b.visible = !(sim.inv > 0 && sim.mode === 'run' && Math.floor(sim.inv * 9) % 2);
     sim.players.forEach((p, i) => {
       const g = this.people[i]; if (!g) return;
@@ -283,19 +385,43 @@ export class View {
     });
     const mine = sim.players[me], aw = sim.th + mine.phi + Math.PI;
     this.arrow.visible = sim.mode === 'run' || sim.mode === 'count';
-    this.arrow.position.set(sim.x + Math.cos(aw) * 3, sim.y + 0.25, sim.z + Math.sin(aw) * 3); this.arrow.rotation.y = -aw; this.arrow.scale.setScalar(mine.fart ? 1.25 : 0.9);
+    this.arrow.position.set(sim.x + Math.cos(aw) * 3, sim.y + 0.25, sim.z + Math.sin(aw) * 3); this.arrow.position.y += Math.max(0, slope * Math.cos(aw - course.h[i0]) * 3); this.arrow.quaternion.copy(lean).multiply(yaw(-aw)); this.arrow.scale.setScalar(mine.fart ? 1.25 : 0.9);
 
     course.obstacles.forEach((o, i) => {
-      const g = this.obs[i], p = obstacleAt(o, t); g.visible = Math.abs(p.s - sim.s) < 130; if (!g.visible) return;
+      const g = this.obs[i], p = obstacleAt(course, o, t); g.visible = Math.abs(p.s - sim.s) < 130 && !p.off;
+      if (o.type === 'throw') { const u = g.userData.who.userData; u.wings[0].rotation.x = 0.35 + (p.off ? 2.4 * (p.f - 1) / 0.67 : Math.max(0, 2.4 - p.f * 9)); u.body.position.y = p.off ? Math.abs(Math.sin(t * 9)) * 0.25 : 0; }
+      if (!g.visible) return;
       g.position.set(p.x, p.y + (o.type === 'ball' ? o.r * 0.75 : o.type === 'spike' ? 0.4 : 0), p.z);
+      if (o.type === 'throw') { g.position.y += 0.9 + 3.6 * (1 - p.f) ** 4; g.rotation.set(t * 5, 0, t * 4); }
+      if (o.type === 'waddle' || o.type === 'belly') {
+        const hop = this.hops[i] = Math.max(0, (this.hops[i] || 0) - dt), u = g.userData; g.position.y += Math.sin((hop / 0.5) * Math.PI) * 1.6;
+        if (o.type === 'waddle') { // 진행 방향을 보고 뒤뚱뒤뚱
+          g.rotation.y = -p.h - p.dir * Math.PI / 2; u.body.rotation.x = Math.sin(t * 9 + i) * 0.17; u.wings.forEach((w, j) => (w.rotation.x = (j ? -1 : 1) * (0.55 + Math.sin(t * 18 + i) * 0.25)));
+        } else { // 배를 깔고 미끄러진다
+          g.rotation.set(0, -p.h - Math.cos(p.s * 0.12 + o.i * 2.1) * 0.7, 0); u.body.rotation.z = -1.5; u.body.position.set(-1.3, 0.95, 0); u.wings.forEach((w, j) => (w.rotation.x = (j ? -1 : 1) * 1.1));
+          const edge = Math.min(p.s - o.s0, o.s1 - p.s); g.scale.setScalar(Math.min(1, 0.01 + edge / 4)); // 구간 끝에서 톡 튀어 보이지 않게
+        }
+      }
       if (o.type === 'rotor') g.userData.arm.rotation.y = -t * o.w;
       if (o.type === 'ball') { g.rotation.set(0, -p.h, 0); g.rotateZ((t * o.speed) / o.r); }
     });
     this.potatoes.forEach((g, i) => { g.visible = !sim.taken[i]; g.rotation.y = t * 1.6; });
     for (const q of this.signs) q.b.visible = sim.s < q.s - 3; // 지나갈 때 화면을 가리지 않게
-    this.water.offset.x = -t * 0.05; this.chev.offset.x = -t * 1.2;
+    if (!course.snow) this.water.offset.x = -t * 0.05;
+    this.chev.offset.x = -t * 1.2;
 
     const M4 = new THREE.Matrix4();
+    course.coins.forEach((q, i) => {
+      if (sim.coins[i]) M4.makeScale(0, 0, 0); else M4.makeRotationY(t * 3 - q.s * 0.25);
+      M4.setPosition(q.x, q.y + 1.1, q.z); this.coins.setMatrixAt(i, M4);
+    });
+    this.coins.instanceMatrix.needsUpdate = true;
+    if (course.snow) {
+      const a = this.flakes.geometry.attributes.position, C = this.cam.position, m = (v, n) => ((v % n) + n) % n;
+      this.flakeAt.forEach(([x, y, z, v], i) => a.setXYZ(i, C.x - 30 + m(x + Math.sin(t + i) * 0.6 - C.x, 60), C.y - 22 + m(y - t * v - C.y, 34), C.z - 30 + m(z - C.z, 60)));
+      a.needsUpdate = true;
+    }
+    M4.identity();
     this.parts.forEach((p, i) => {
       if (p.life <= 0) return;
       p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 1 - 2 * dt; p.vz *= 1 - 2 * dt;
@@ -309,7 +435,7 @@ export class View {
     const tall = innerWidth < innerHeight, dist = tall ? 15 : 12.5, up = tall ? 12 : 9;
     if (this.fresh) this.camH = ahead; else this.camH += Math.atan2(Math.sin(ahead - this.camH), Math.cos(ahead - this.camH)) * Math.min(1, dt * 2.5);
     const cs = Math.cos(this.camH), sn = Math.sin(this.camH), fy = sim.mode === 'fall' ? this.look.y : sim.y;
-    const want = new THREE.Vector3(sim.x - cs * dist, fy + up, sim.z - sn * dist), look = new THREE.Vector3(sim.x + cs * 5, fy + 0.5, sim.z + sn * 5);
+    const want = new THREE.Vector3(sim.x - cs * dist, fy + up, sim.z - sn * dist), look = new THREE.Vector3(sim.x + cs * 5, fy + 0.5 + this.dip(sim), sim.z + sn * 5);
     if (sim.mode === 'fall') { want.copy(this.cam.position); look.set(sim.x, sim.y, sim.z); }
     if (this.fresh || !this.look) { this.cam.position.copy(want); this.look = look.clone(); this.fresh = false; }
     const f = 1 - Math.exp(-dt * 7); this.cam.position.lerp(want, f); if (sim.mode !== 'fall') this.look.lerp(look, f);

@@ -54,6 +54,7 @@ export const sfx = {
   fall: () => tone(900, 110, 1.1, 'triangle', 0.3), over: () => song([392, 330, 262, 196], 0.17, 'triangle'),
   cp: () => song([523, 659, 784], 0.09, 'square'), potato: () => song([659, 880, 1175], 0.06, 'triangle'),
   coin: () => song([988, 1319], 0.07, 'square'), potion: () => song([440, 554, 659, 880], 0.07, 'sine'),
+  penguin: () => { tone(620, 330, 0.12, 'sawtooth', 0.16); tone(700, 300, 0.18, 'sawtooth', 0.16, 0.13); }, // 꽥꽥
   boost: () => tone(200, 1200, 0.5, 'sawtooth', 0.12), land: () => splash(0.6), respawn: () => tone(300, 700, 0.2, 'sine', 0.25),
   done: () => song([523, 523, 659, 784, 659, 784, 1047], 0.13, 'square'),
 };
