@@ -1,0 +1,96 @@
+:root { --ink: #251a4a; --main: #6a3fd6; --blue: #0f74b8; --cream: #fbf9ff; --line: #dcd5f0; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1a1040; color: var(--ink); font-family: Jua, system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; word-break: keep-all; }
+[hidden] { display: none !important; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; border-radius: 12px; padding: 10px 16px; background: #e9e4f7; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+#menu, #end, #shop { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; overflow: auto; touch-action: auto; }
+.card { width: min(420px, 100%); background: var(--cream); border-radius: 22px; padding: 22px 24px; text-align: center; box-shadow: 0 10px 0 rgba(37, 26, 74, .35); }
+.card h1 { margin: 0; font-size: 42px; font-weight: 400; color: var(--main); line-height: 1.1; }
+.card p { margin: 8px 0 14px; font-size: 17px; line-height: 1.5; }
+.go { display: block; width: 100%; font-size: 23px; padding: 12px; margin-bottom: 10px; background: var(--main); color: #fff; }
+.go.alt { background: var(--blue); }
+.go small { font-size: 15px; margin-left: 6px; }
+#chars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+#chars button, #levels button { background: #fff; border: 3px solid var(--line); }
+#chars button { font-size: 30px; padding: 6px 0 4px; line-height: 1.1; }
+#chars button small { display: block; font-size: 14px; }
+#levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+#levels button { padding: 6px 0 4px; font-size: 24px; line-height: 1.15; }
+#levels small { display: block; font-size: 13px; line-height: 1.2; white-space: pre-line; }
+#chars button[aria-pressed=true], #levels button[aria-pressed=true] { border-color: var(--main); background: #ede5ff; }
+#levels button:disabled { background: #e9e6f0; color: #5c5475; cursor: default; }
+#joinForm { display: flex; gap: 8px; }
+#joinForm input { flex: 1; min-width: 0; border: 3px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 20px; text-transform: uppercase; background: #fff; }
+#openShop { width: 100%; margin-top: 10px; background: #ffd84a; font-size: 19px; }
+#roomCode { display: block; font-size: 52px; font-weight: 400; letter-spacing: .12em; margin: -6px 0 6px .12em; color: var(--blue); }
+#members { font-size: 44px; letter-spacing: .1em; margin-bottom: 12px; }
+#begin { margin-top: 12px; } #begin:disabled { background: #e9e6f0; color: #5c5475; cursor: default; }
+#err { color: #b3202c; margin: 10px 0 0; } #err:empty { display: none; }
+footer { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 16px; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud button { pointer-events: auto; }
+#info { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; display: flex; gap: 14px; background: rgba(37, 26, 74, .85); color: #fff; border-radius: 12px; padding: 5px 14px; font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#quit { position: absolute; left: 12px; top: calc(12px + env(safe-area-inset-top)); padding: 6px 12px; background: rgba(255, 255, 255, .9); }
+#where i { font-style: normal; }
+#ranks { position: absolute; right: 12px; top: calc(60px + env(safe-area-inset-top)); display: grid; gap: 4px; color: #fff; font-size: 18px; }
+#ranks span { background: rgba(37, 26, 74, .85); border-radius: 10px; padding: 3px 10px; }
+#aim { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; translate: -50% -50%; border-radius: 50%; background: #fff; border: 2px solid var(--ink); opacity: .75; }
+#mini { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: min(66vmin, 420px); height: auto; border-radius: 18px; }
+#bag { position: absolute; bottom: calc(14px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; display: flex; gap: 8px; }
+#bag button { position: relative; width: 62px; height: 62px; padding: 0; font-size: 30px; background: rgba(255, 255, 255, .92); border: 3px solid var(--ink); border-radius: 14px; }
+#bag b { position: absolute; right: -6px; top: -8px; min-width: 24px; padding: 1px 5px; border-radius: 12px; background: var(--main); color: #fff; font-size: 16px; font-weight: 400; }
+#bag kbd { position: absolute; left: 3px; bottom: 2px; font-size: 14px; padding: 0 4px; background: #e9e4f7; }
+#bag .none { background: rgba(214, 209, 228, .8); } #bag .none i { opacity: .45; } #bag i { font-style: normal; }
+#bag .hot { background: #ffe14d; animation: hop .6s infinite alternate; }
+@keyframes hop { to { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { #bag .hot { animation: none; } }
+#keys, #keysTouch { position: absolute; left: 50%; translate: -50% 0; bottom: calc(92px + env(safe-area-inset-bottom)); background: rgba(37, 26, 74, .85); color: #fff; padding: 7px 14px; border-radius: 12px; font-size: 16px; white-space: nowrap; }
+#keysTouch { display: none; }
+kbd { font: inherit; background: #fff; color: var(--ink); border-radius: 6px; padding: 1px 7px; margin: 0 2px; }
+#stick { position: absolute; width: 120px; height: 120px; margin: -60px; border-radius: 50%; background: rgba(255, 255, 255, .3); border: 3px solid rgba(255, 255, 255, .8); }
+#stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: #fff; }
+@media (pointer: coarse) { #keys, #bag kbd { display: none; } #keysTouch { display: block; } }
+
+#big, #toast { position: fixed; left: 0; right: 0; text-align: center; pointer-events: none; color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
+#big { top: 26%; font-size: min(84px, 17vw); }
+#toast { top: 15%; font-size: min(34px, 7.5vw); padding: 0 12px; opacity: 0; transition: opacity .3s; }
+#toast.show { opacity: 1; }
+
+/* 상점 */
+#shop .card { width: min(480px, 100%); text-align: left; }
+#shop header { display: flex; justify-content: space-between; align-items: center; font-size: 24px; }
+#shop h2 { font-size: 20px; font-weight: 400; margin: 14px 0 6px; } #shop h2 small { font-size: 16px; color: var(--blue); margin-left: 6px; }
+#shopMsg { color: #b3202c; margin: 4px 0 0 !important; min-height: 24px; font-size: 16px !important; }
+.item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px; background: #fff; border: 3px solid var(--line); border-radius: 14px; }
+.item .ic { font-size: 28px; } .item div { flex: 1; min-width: 0; }
+.item b { display: block; font-weight: 400; font-size: 18px; } .item em { font-style: normal; color: var(--blue); }
+.item small { font-size: 15px; color: #574d78; }
+.item button { background: var(--main); color: #fff; white-space: nowrap; min-width: 92px; }
+.item button.poor { background: #e6e2ee; color: #574d78; }
+#closeShop { margin: 14px 0 0; }
+
+/* 알바생 창: 화면의 1/25쯤 (뿡뿡 튜브는 1/8) */
+#work, #workShop { display: none; }
+.hired #work, .hired #workShop { display: block; }
+#farm { width: 100%; height: 100%; display: block; }
+#work { position: absolute; left: 12px; top: calc(60px + env(safe-area-inset-top)); width: 20%; height: 20%; }
+#work canvas { border-radius: 12px; }
+#workShop { height: 130px; margin-bottom: 6px; } #workShop canvas { border-radius: 14px; }
+@media (orientation: portrait) { #work { width: 42%; height: 9.5%; } #toast { top: 22%; } }
+@media (max-width: 480px) {
+  #info { font-size: 16px; gap: 9px; padding: 5px 10px; left: auto; right: 10px; translate: none; }
+  #bag { gap: 6px; } #bag button { width: 56px; height: 56px; font-size: 26px; }
+  .card { padding: 18px 16px; } .card h1 { font-size: min(36px, 9vw); }
+  #where i { display: none; }
+  #keysTouch { font-size: 14px; }
+}
+@media (max-height: 600px) {
+  .card { padding: 12px 20px; } .card h1 { font-size: 28px; } .card p { margin: 4px 0 8px; font-size: 15px; } .card p br { display: none; }
+  #chars button { font-size: 22px; padding: 3px 0; } .go { padding: 7px; font-size: 19px; margin-bottom: 7px; } #levels button { font-size: 20px; padding: 3px 0; }
+  #bag button { width: 50px; height: 50px; font-size: 24px; } #keys, #keysTouch { bottom: 76px; font-size: 14px; }
+}
