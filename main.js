@@ -185,7 +185,7 @@ function onEvent(e) {
   if (e.type === 'coin') pay(COIN);
   if (e.type === 'cp') {
     let got = '';
-    if (e.n > paid) { paid = e.n; got = `  💰 +${pay(stageReward(e.n))}`; } // 되돌아갔다 다시 지나면 돈은 없다
+    if (e.n > paid) { paid = e.n; got = `  💰 +${pay(stageReward(e.n))}`; globalThis.HOST?.award('stage'); } // 되돌아갔다 다시 지나면 돈은 없다
     toast(`${e.n + 1}. ${sim.course.stages[e.n].name}${got}`);
   }
   if (e.type === 'potion') { view.burst(x, y, z, 0xff5fa8, 20); toast('하트가 한 칸 늘었어요!'); }
@@ -195,7 +195,7 @@ function onEvent(e) {
 }
 function pay(n) { wallet.earn(n); earned += n; showMoney(); return won(n); }
 function finish() {
-  pay(FINISH_REWARD);
+  pay(FINISH_REWARD); globalThis.HOST?.award('finish', map); // HOST: 블록 마당 안에서 할 때만 있다 (에메랄드와 트로피)
   const t = sim.clock, best = +store.get(BEST[map]) || Infinity;
   if (t < best) store.set(BEST[map], t);
   $('next').hidden = map > 0; $('again').className = map ? 'go' : 'go alt';

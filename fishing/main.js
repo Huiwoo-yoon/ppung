@@ -52,7 +52,7 @@ function onEvent(e) {
     case 'leap': sfx.leap(); view.burst(e.x, 0.5, e.z, 0xffffff, 30, 10); break;
     case 'punch': sfx.punch(); view.shake = 0.12; break;
     case 'escape': sfx.fall(); toast('앗! 생선이 도망갔어요'); break;
-    case 'catch': for (const i of e.got) wallet.addBag(i, 1); wallet.addBag(FOOD, e.food); caught++; sfx.potato(); drawBag(); toast(`${FISH[e.kind].name} 잡았다! ${e.got.map((i) => ITEMS[i].icon + ITEMS[i].name).join(', ')} + 🍢×${e.food}`, 3200); break;
+    case 'catch': for (const i of e.got) wallet.addBag(i, 1); wallet.addBag(FOOD, e.food); caught++; globalThis.HOST?.award('fish', e.kind); sfx.potato(); drawBag(); toast(`${FISH[e.kind].name} 잡았다! ${e.got.map((i) => ITEMS[i].icon + ITEMS[i].name).join(', ')} + 🍢×${e.food}`, 3200); break;
   }
 }
 function hud() {

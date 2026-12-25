@@ -140,7 +140,7 @@ function onEvent(e) {
     case 'snap': snd('smack'); break;
     case 'heal': if (mine && play) { view.burst(me.x, 1.5, me.z, 0xff4d5e, 10, 4); toast('🦇 하트를 빼앗았다!', 900); } break;
     case 'eat': if (mine) { if (play && e.own) bagged(FOOD, -1); snd('eat'); } break;
-    case 'ko': if (p) view.burst(p.x, p.y + 1, p.z, 0xffffff, 26, 8); if (!play) break; { const b = sea.get(e.by), who = (q) => (q === me ? '나' : `${CHARS[q.char].emoji} ${q.name}`); if (e.by === me.id && !mine) { wallet.earn(KO_MONEY); earned += KO_MONEY; sfx.cp(); toast(`${who(p)} 쓰러뜨렸다! 💰 +${KO_MONEY}`); } else { if (mine) sfx.over(); toast(b ? `${who(b)} → ${who(p)}` : `${who(p)}: ${TRAPS.find((o) => o.id === e.trap)?.name ?? '바다'}에 당했어요`); } } break;
+    case 'ko': if (p) view.burst(p.x, p.y + 1, p.z, 0xffffff, 26, 8); if (!play) break; { const b = sea.get(e.by), who = (q) => (q === me ? '나' : `${CHARS[q.char].emoji} ${q.name}`); if (e.by === me.id && !mine) { wallet.earn(KO_MONEY); earned += KO_MONEY; globalThis.HOST?.award('ko'); sfx.cp(); toast(`${who(p)} 쓰러뜨렸다! 💰 +${KO_MONEY}`); } else { if (mine) sfx.over(); toast(b ? `${who(b)} → ${who(p)}` : `${who(p)}: ${TRAPS.find((o) => o.id === e.trap)?.name ?? '바다'}에 당했어요`); } } break;
     case 'spawn': if (mine) snd('respawn'); break;
     case 'over': if (play) finish(); break;
   }
@@ -148,7 +148,7 @@ function onEvent(e) {
 function finish() {
   if (room) for (const [ms, s] of [0, 300, 900].map((v) => [v, { ...sea.state(me), round }])) setTimeout(() => room?.send(s), ms); // 마지막 점수를 놓치지 않게
   mode = 'end'; free(); held.clear(); const r = sea.ranking(), rivals = r.filter((p) => p !== me), top = sea.score(me.id), best = Math.max(0, ...rivals.map((p) => sea.score(p.id))), win = top > best || (top === best && r[0] === me && top > 0);
-  if (win) { wallet.earn(WIN_MONEY); earned += WIN_MONEY; sfx.done(); } else sfx.over();
+  if (win) { wallet.earn(WIN_MONEY); earned += WIN_MONEY; globalThis.HOST?.award('sea'); sfx.done(); } else sfx.over();
   const alone = rivals.every((p) => p.left), waiting = role === 'guest' && !sea.get(hostId)?.left; $('endTitle').textContent = alone ? '친구가 나갔어요' : win ? '이겼다!' : '아쉬워요!'; $('result').innerHTML = r.map((p, i) => `${['🥇', '🥈', '🥉', '4️⃣'][i]} ${CHARS[p.char].emoji} ${p === me ? '나' : p.name} ${sea.score(p.id)}번`).join('<br>') + `<br><br>이번 판에 번 돈 💰 ${won(earned)}` + (waiting ? '<br>방장이 다음 판을 고르고 있어요' : '');
   $('again').hidden = role === 'guest' || alone; for (const k of ['ink', 'cue', 'big']) k === 'ink' ? ($('ink').style.opacity = 0) : ($(k).textContent = ''); $('veil').className = ''; setTimeout(() => { if (mode === 'end') show('end'); }, 900);
 }

@@ -157,7 +157,7 @@ function onEvent(e) {
     case 'reload': if (isMe) sfx.reload(); break;
     case 'ko': {
       if (p) burst(p.x, p.z, 0xffffff, 16, 3); if (!play || !p) break; const b = e.by && game.get(e.by);
-      if (b === me && p !== me) { wallet.earn(KO_MONEY); earned += KO_MONEY; sfx.ko(); toast(`${who(p)} 쓰러뜨렸다! 💰 +${KO_MONEY}`); } else { if (p === me) sfx.lose(); toast(b ? `${who(b)} → ${who(p)}` : `${who(p)}: ${e.why === 'time' ? '시간이 너무 지났어요' : (TRAPS.find((o) => o.id === e.why)?.name ?? '함정') + '에 당했어요'}`); }
+      if (b === me && p !== me) { wallet.earn(KO_MONEY); earned += KO_MONEY; globalThis.HOST?.award('ko'); sfx.ko(); toast(`${who(p)} 쓰러뜨렸다! 💰 +${KO_MONEY}`); } else { if (p === me) sfx.lose(); toast(b ? `${who(b)} → ${who(p)}` : `${who(p)}: ${e.why === 'time' ? '시간이 너무 지났어요' : (TRAPS.find((o) => o.id === e.why)?.name ?? '함정') + '에 당했어요'}`); }
       break;
     }
     case 'end': if (play && game.mode === 'rest') { const w = game.get(e.w); $('big').textContent = last.big = w ? `${w === me ? '내가' : who(w)} 이겼다!` : '비겼다!'; if (w === me) sfx.gift(); } break;
@@ -167,7 +167,7 @@ function onEvent(e) {
 function finish() {
   if (room && game.out.length) network(performance.now()); // 마지막 라운드의 끝을 알리고 나서
   mode = 'end'; free(); held.clear(); firing = false; clean(); const r = game.ranking(), rivals = r.filter((p) => p !== me), alone = rivals.every((p) => p.left), win = game.score[me.id] >= WIN;
-  if (win) { wallet.earn(WIN_MONEY); earned += WIN_MONEY; sfx.done(); } else sfx.lose();
+  if (win) { wallet.earn(WIN_MONEY); earned += WIN_MONEY; globalThis.HOST?.award('rivals'); sfx.done(); } else sfx.lose();
   const waiting = role === 'guest' && !game.get(hostId)?.left; $('endTitle').textContent = win ? '승리!' : alone ? '친구가 나갔어요' : '아쉬워요!';
   $('result').innerHTML = r.map((p, i) => `${['🥇', '🥈', '🥉', '4️⃣'][i]} ${CHARS[p.char].emoji} ${p === me ? '나' : p.name} ${game.score[p.id]}승`).join('<br>') + `<br><br>이번 판에 번 돈 💰 ${won(earned)}` + (waiting ? '<br>방장이 다음 판을 고르고 있어요' : '');
   $('again').hidden = role === 'guest' || (role === 'host' && alone); setTimeout(() => { if (mode === 'end') show('end'); }, 900);

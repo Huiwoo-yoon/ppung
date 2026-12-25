@@ -260,7 +260,7 @@ function walk(dt) {
 function finish() {
   mode = 'done'; me.time = clock; held.clear(); mapT = glasses = 0; unlockMouse(); sfx.done(); sendAt = 0;
   me.first = others.length > 0 && !others.some((o) => o.time && o.time < clock);
-  pay(LEVELS[level].reward + (me.first ? WIN_BONUS : 0));
+  pay(LEVELS[level].reward + (me.first ? WIN_BONUS : 0)); globalThis.HOST?.award('maze', level + 1);
   const best = +store.get('best' + level) || Infinity; me.record = clock < best; if (me.record) store.set('best' + level, clock);
   if (level === opened() && level < LEVELS.length - 1) store.set('open', level + 1);
   showRanks(); showResult(); show('end');
