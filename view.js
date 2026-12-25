@@ -110,7 +110,7 @@ export function character(id) {
   return g;
 }
 
-function makeRaft(tube) {
+export function makeRaft(tube) {
   const g = new THREE.Group();
   const base = mesh(new THREE.TorusGeometry(1.5, 0.72, 14, 36), lam(tube.base), 0, 0.45, 0); base.rotation.x = Math.PI / 2; g.add(base);
   const ice = mesh(new THREE.TorusGeometry(1.5, 0.66, 14, 36), lam(tube.top), 0, 0.62, 0); ice.rotation.x = Math.PI / 2; g.add(ice);

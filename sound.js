@@ -56,5 +56,9 @@ export const sfx = {
   coin: () => song([988, 1319], 0.07, 'square'), potion: () => song([440, 554, 659, 880], 0.07, 'sine'),
   penguin: () => { tone(620, 330, 0.12, 'sawtooth', 0.16); tone(700, 300, 0.18, 'sawtooth', 0.16, 0.13); }, // 꽥꽥
   boost: () => tone(200, 1200, 0.5, 'sawtooth', 0.12), land: () => splash(0.6), respawn: () => tone(300, 700, 0.2, 'sine', 0.25),
+  // 바다 싸움터
+  throw: () => tone(320, 760, 0.13, 'sine', 0.25), smack: () => { tone(260, 90, 0.13, 'square', 0.25); splash(0.15); }, plop: () => splash(0.12), boom: () => { tone(120, 35, 0.6, 'sawtooth', 0.4); splash(0.8); },
+  bite: () => { tone(900, 1300, 0.09, 'square', 0.2); tone(900, 1300, 0.09, 'square', 0.2, 0.13); }, leap: () => { splash(0.7); tone(180, 620, 0.4, 'sawtooth', 0.18); }, punch: () => tone(190 + Math.random() * 60, 80, 0.09, 'square', 0.32),
+  eat: () => { for (let i = 0; i < 3; i++) tone(300, 180, 0.07, 'square', 0.18, i * 0.11); }, no: () => tone(220, 160, 0.18, 'square', 0.12), zap: () => tone(1500, 200, 0.3, 'sawtooth', 0.14),
   done: () => song([523, 523, 659, 784, 659, 784, 1047], 0.13, 'square'),
 };
