@@ -111,7 +111,7 @@ export class Sea {
   spawn(p) {
     Object.assign(p, { x: p.home.x, z: p.home.z, vx: 0, vz: 0, y: 0, vy: 0, hp: FULL, food: FULL, dead: 0, guard: 2.5, safe: 0, stun: 0, slow: 0, slip: 0, ink: 0, pinch: 0, pinchT: 0, cold: 0, frozen: 0, regen: 0, tick: 0, cool: 0, fish: null, by: null, byT: 0, fart: false, zone: null });
     p.a = Math.atan2(-p.home.z, -p.home.x);
-    ITEMS.forEach((t, i) => { if (t.id) p.inv[i] = p.arms?.includes(t.id) ? t.n : 0; }); // 산 무기는 태어날 때마다 채운다
+    ITEMS.forEach((t, i) => { if (t.id) p.inv[i] = t.n * (p.arms?.[t.id] || 0); }); // 산 무기는 태어날 때마다 채운다
   }
 
   step(dt = DT) {
@@ -233,7 +233,7 @@ export class Sea {
       }
       if (it.back) {
         s.y = Math.max(1, s.y);
-        if (s.t > 0.95 && own) { s.home = true; const d = Math.hypot(own.x - s.x, own.z - s.z) || 1; s.vx = (own.x - s.x) / d * it.v; s.vz = (own.z - s.z) / d * it.v; s.vy = (own.y + 1.2 - s.y) * 3; if (d < 2) { s.end = true; if (own.local && !own.dead) { own.inv[s.i] = Math.min(MAX_STACK, own.inv[s.i] + 1); this.emit('pick', { id: own.id }); } } }
+        if (s.t > 0.95 && own) { s.home = true; const d = Math.hypot(own.x - s.x, own.z - s.z) || 1; s.vx = (own.x - s.x) / d * it.v; s.vz = (own.z - s.z) / d * it.v; s.vy = (own.y + 1.2 - s.y) * 3; if (d < 2) { s.end = true; if (own.local && !own.dead) { own.inv[s.i] = it.id ? own.inv[s.i] + 1 : Math.min(MAX_STACK, own.inv[s.i] + 1); this.emit('pick', { id: own.id }); } } }
         if (s.t > 6) s.end = true;
       }
       s.vy -= it.g * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;

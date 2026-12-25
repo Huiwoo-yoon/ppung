@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import { Sim, DT, wrap } from './sim.js';
 import { Buddy } from './ai.js';
 import { courses, obstacleAt } from './course.js';
-import { Wallet, TUBES, ALBA, albaCost, albaRate, betterTube, won } from './economy.js';
+import { Wallet, TUBES, ALBA, albaCost, albaRate, betterTube, won, GEMS, REBIRTH, cut } from './economy.js';
 
 function play(name, setup, limit = 900, map = 0) {
   const sim = new Sim(true, 0, map), course = sim.course, brains = setup(sim), ev = {}, where = {};
@@ -70,12 +70,20 @@ for (const [type, lost] of [['waddle', 0], ['belly', 0], ['throw', 1]]) { const 
   assert(!w.buyPotion() && !w.buyAlba(0) && !w.pickTube('melon')); assert.equal(w.read().coins, 0);
   w.earn(2770); assert(w.pickTube('melon')); assert(w.buyPotion()); assert(w.buyAlba(0)); assert.equal(w.read().coins, 0);
   assert(w.pickTube('donut') && w.pickTube('melon')); assert.deepEqual(w.read().owned, ['donut', 'melon']);
-  now += 10e3; w.tick(); assert.equal(w.read().coins, 10); now += 1e9; w.tick(); assert.equal(w.read().coins, 3610); // 오래 비워도 1시간어치
-  now -= 5e6; w.tick(); assert.equal(w.read().coins, 3610);
+  now += 10e3; w.tick(); assert.equal(w.read().coins, 20); now += 1e9; w.tick(); assert.equal(w.read().coins, 7220); // 오래 비워도 1시간어치
+  now -= 5e6; w.tick(); assert.equal(w.read().coins, 7220);
   assert(w.usePotion() && !w.usePotion());
   w.earn(1e30); for (let i = 0; i < 4; i++) for (let n = 0; n < 100; n++) assert(w.buyAlba(i)); // 단계 제한 없음
   assert.deepEqual(w.read().alba, [101, 100, 100, 100]);
   for (let i = 0; i < 4; i++) { const a = [1, 1, 1, 1], b = [...a]; b[i]++; assert(albaRate(b) > albaRate(a)); assert(albaCost(i, 1) > albaCost(i, 0)); }
+  assert.equal(albaRate([1, 0, 0, 0]), 2); assert.equal(albaRate([3, 2, 0, 0]), 36); // 시급 한 단계에 한 명당 +5
+  // 환전: 돈 10 → 조각, 9 → 주괴, 10 → 금 블록, 10 → 다이아몬드, 10 → 다이아몬드 블록 (= 돈 90,000)
+  { const m = {}, v = new Wallet({ getItem: (k) => m[k] ?? null, setItem: (k, x) => { m[k] = x; } }, () => 5); assert.deepEqual(GEMS.map((g) => g.need), [10, 9, 10, 10, 10]);
+    v.earn(9); assert(!v.exchange(0) && !v.exchangeAll() && !v.cashOut()); v.earn(90000 + 9000 + 900 + 90 + 10); assert(v.exchange(0, 1)); assert.deepEqual(v.read().gems, [1, 0, 0, 0, 0]); assert(v.exchangeAll()); assert.deepEqual(v.read().gems, [1, 1, 1, 1, 1]); assert.equal(v.read().coins, 9); assert(!v.exchange(3));
+    { const old = JSON.parse(m['ppung.save']); m['ppung.save'] = JSON.stringify({ coins: old.coins }); v.tick(); assert.deepEqual(v.read().gems, [1, 1, 1, 1, 1]); } // 옛 탭이 덮어써도 남는다
+    assert(v.cashOut()); assert.equal(v.read().coins, 100009); assert(!v.reborn());
+    v.earn(REBIRTH * 90000 - 100009); assert(v.exchangeAll()); assert.deepEqual(v.read().gems, [0, 0, 0, 0, REBIRTH]); assert(v.reborn() && !v.reborn()); assert.deepEqual([v.read().gems[4], v.read().rebirth, v.read().coins], [0, 1, 0]);
+    v.earn(1600); assert(v.pickTube('melon')); assert.equal(v.read().coins, 0); assert.equal(cut(2000, 0), 2000); assert.equal(cut(500, 2), 320); assert.equal(cut(500, 999), 1); } // 환생하면 20%씩 싸다
   mem['ppung.save'] = '{broken'; assert.equal(w.read().coins, 0); assert.equal(betterTube('donut', 'tire'), 'tire'); assert.equal(betterTube('melon', 'x'), 'melon');
   assert.equal(won(9999.9), '9,999'); assert.equal(won(12345), '1.23만'); assert.equal(won(1e8), '1억'); assert.equal(ALBA.length, 4); }
 

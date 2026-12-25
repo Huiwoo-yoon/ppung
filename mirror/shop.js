@@ -1,12 +1,12 @@
 // 상점 화면: 아이템, 알바
-import { ITEMS, ALBA, albaCost, albaRate, won } from './economy.js';
+import { ITEMS, ALBA, albaCost, albaRate, won, cut } from './economy.js';
 import { sfx } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 
 export function initShop(wallet, farm) {
   const row = (icon, name, extra, desc, price, act) => {
-    const el = document.createElement('div'); el.className = 'item';
+    const el = document.createElement('div'); el.className = 'item'; price = cut(price, wallet.read().rebirth);
     el.innerHTML = `<span class="ic">${icon}</span><div><b>${name} <em>${extra}</em></b><small>${desc}</small></div>`;
     const b = document.createElement('button'); b.textContent = `💰 ${won(price)}`; b.dataset.price = price; b.dataset.name = name; b.setAttribute('aria-label', `${name} 사기, ${won(price)}원`);
     b.onclick = () => {

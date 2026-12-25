@@ -1,3 +1,5 @@
+import { Wallet as Purse, cut, num } from '../economy.js';
+export { won, cut } from '../economy.js';
 // 돈, 아이템, 알바. 화면과 무관해서 node로도 돌릴 수 있다. 저장은 이 브라우저에만 된다.
 // max = 한 판에 쓸 수 있는 횟수 (망치로 미로를 다 뚫어 버리지 못하게)
 export const ITEMS = [
@@ -19,40 +21,35 @@ export const COIN_MONEY = 10, WIN_BONUS = 300;
 export const albaCost = (i, level) => Math.round(ALBA[i].price * ALBA[i].rate ** level);
 export const albaRate = ([men, wage, speed, tip]) => men * (1 + wage) * (1 + 0.2 * speed) * (1 + 0.25 * tip); // 1초에 버는 돈
 
-const KEY = 'mirror.save', num = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+const KEY = 'mirror.save';
+// 돈은 뿡뿡 튜브와 한 지갑(purse)을 쓰고, 아이템과 거울 닦기 알바만 여기에 저장한다
 export class Wallet {
-  constructor(storage, now = () => Date.now()) { this.storage = storage; this.now = now; }
-  // 다른 탭에서 바뀌었을 수 있으니 늘 새로 읽는다
+  constructor(storage, now = () => Date.now()) { this.storage = storage; this.now = now; this.purse = new Purse(storage, now); }
+  // 다른 탭에서 바뀌었을 수 있으니 늘 새로 읽는다. 지갑을 합치기 전에 모은 돈(d.coins)도 함께 센다
   read() {
-    let d = {};
+    let d = {}; const purse = this.purse.read();
     try { d = JSON.parse(this.storage.getItem(KEY)) || {}; } catch { /* 깨진 저장은 새로 시작 */ }
     return {
-      coins: num(d.coins), last: num(d.last) || this.now(),
+      coins: purse.coins + num(d.coins), rebirth: purse.rebirth, last: num(d.last) || this.now(),
       items: ITEMS.map((t, i) => (d.items ? Math.floor(num(d.items[i])) : t.free)),
       alba: ALBA.map((_, i) => Math.floor(num(d.alba?.[i]))),
     };
   }
   // 알바가 번 돈을 먼저 더하고 나서 바꾼다. fn이 false를 돌려주면 산 것이 없다는 뜻.
   change(fn) {
-    const d = this.read(), t = this.now();
-    d.coins += albaRate(d.alba) * Math.min(AWAY, Math.max(0, (t - d.last) / 1000)); d.last = t;
-    const ok = fn(d) !== false;
-    this.storage.setItem(KEY, JSON.stringify(d));
+    const before = this.purse.read().coins, d = this.read(), t = this.now(); let ok;
+    this.purse.change((p) => {
+      d.coins += p.coins - before + albaRate(d.alba) * Math.min(AWAY, Math.max(0, (t - d.last) / 1000)); d.last = t; // p.coins - before: 방금 뿡뿡 튜브 알바가 번 돈
+      ok = fn(d) !== false; p.coins = d.coins;
+      this.storage.setItem(KEY, JSON.stringify({ last: d.last, items: d.items, alba: d.alba }));
+    });
     return ok;
   }
   tick() { this.change(() => {}); }
   earn(n) { this.change((d) => { d.coins += n; }); }
-  pay(price, fn) { return this.change((d) => { if (d.coins < price) return false; d.coins -= price; fn(d); }); }
+  pay(base, fn) { return this.change((d) => { const price = cut(base, d.rebirth); if (d.coins < price) return false; d.coins -= price; fn(d); }); }
   buyItem(i) { return this.pay(ITEMS[i].price, (d) => { d.items[i] += ITEMS[i].pack; }); }
   giveItem(i) { this.change((d) => { d.items[i]++; }); }
   useItem(i) { return this.change((d) => { if (!d.items[i]) return false; d.items[i]--; }); }
   buyAlba(i) { return this.pay(albaCost(i, this.read().alba[i]), (d) => { d.alba[i]++; }); }
-}
-
-const UNITS = ['', '만', '억', '조', '경', '해', '자', '양'];
-export function won(v) {
-  if (v < 10000) return Math.floor(v).toLocaleString('ko-KR');
-  const u = Math.floor(Math.log10(v) / 4 + 1e-9);
-  if (u >= UNITS.length) return v.toExponential(2);
-  return (Math.floor((v / 10000 ** u) * 100) / 100).toLocaleString('ko-KR') + UNITS[u];
 }

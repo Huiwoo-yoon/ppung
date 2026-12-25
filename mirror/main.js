@@ -14,7 +14,7 @@ const SPEED = 1.7, TURN = 2.4, GLASSES = 10, MAP = 6;
 
 const wallet = new Wallet(localStorage);
 let myChar = CHARS[store.get('char')] ? store.get('char') : 'bear';
-const opened = () => Math.min(LEVELS.length - 1, +store.get('open') || 0); // 깨면 다음 미로가 열린다
+const opened = () => { const n = +store.get('open') || 0; return Math.min(LEVELS.length - 1, n === 4 && store.get('best4') ? 5 : n); }; // 깨면 다음 미로가 열린다. 5단계가 끝이던 때 다 깬 사람은 6단계부터
 let level = Math.min(opened(), +store.get('level') || 0);
 let view, maze, me, mode = 'menu'; // menu | count | run | done
 let others = [], startAt = 0, clock = 0, used = [], earned = 0, stickers = 0, glasses = 0, mapT = 0, touching = -1, stepAt = 0, dirty = true;
@@ -31,9 +31,9 @@ function showPicks() {
   [...$('chars').children].forEach((b, i) => b.setAttribute('aria-pressed', IDS[i] === myChar));
   [...$('levels').children].forEach((b, i) => {
     const L = LEVELS[i]; b.disabled = i > opened(); b.setAttribute('aria-pressed', i === level);
-    b.innerHTML = `${b.disabled ? '🔒' : L.icon}<small>${L.name.replace(' ', '\n')}</small>`;
+    b.innerHTML = `${b.disabled ? '🔒' : L.icon}<small>${i + 1}단계</small>`; b.title = L.name;
   });
-  const t = store.get('best' + level); $('best').textContent = `${LEVELS[level].n}×${LEVELS[level].n}칸` + (t ? ` · 최고 기록 ${fmt(+t)}` : '');
+  const t = store.get('best' + level); $('prize').textContent = `${level + 1}단계 ${LEVELS[level].name} · 탈출하면 💰 ${won(LEVELS[level].reward)}`; $('best').textContent = `${LEVELS[level].n}×${LEVELS[level].n}칸` + (t ? ` · 최고 기록 ${fmt(+t)}` : '');
   $('mute').textContent = muted ? '소리 켜기' : '소리 끄기';
 }
 // 메뉴 뒤에서는 캐릭터가 혼자 미로를 걷는다

@@ -86,7 +86,7 @@ export class View {
   setPeople(list) {
     for (const p of this.people) this.scene.remove(p.g); for (const [, m] of this.shots) this.scene.remove(m); this.shots.clear();
     this.people = list.map((q, i) => {
-      const g = new THREE.Group(), body = new THREE.Group(), raft = makeRaft(TUBES[i % TUBES.length]), man = character(q.char); raft.scale.setScalar(0.85); man.position.set(-0.1, 0.35, 0); body.add(raft, man);
+      const g = new THREE.Group(), body = new THREE.Group(), raft = makeRaft(TUBES[i % TUBES.length]), man = character(q.char, q.look); raft.scale.setScalar(0.85); man.position.set(-0.1, 0.35, 0); body.add(raft, man);
       const rod = new THREE.Group(), stick = cyl(0.05, 0.09, 4, 0x8a5a33, 0, 2, 0, 6); rod.add(stick); rod.position.set(0.9, 1.1, 0.7); rod.rotation.z = -0.9; body.add(rod);
       const bob = new THREE.Group(); bob.add(ball(0.3, 0xe5484d, 0, 0.1, 0), ball(0.24, 0xffffff, 0, 0.32, 0)); const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0, 0, 0), V(0, 0, 0)]), new THREE.LineBasicMaterial({ color: 0x222222 })); line.frustumCulled = false;
       const cube = mesh(new THREE.BoxGeometry(3.4, 3.6, 3.4), lam(0xbdeaff, { transparent: true, opacity: 0.55 }), 0, 1.4, 0); g.add(body, cube);

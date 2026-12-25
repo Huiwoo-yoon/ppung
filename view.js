@@ -1,6 +1,7 @@
 // three.js 화면: 강과 눈길, 절벽, 장애물, 펭귄, 튜브, 캐릭터, 방귀 구름
 import * as THREE from 'three';
 import { courses, obstacleAt } from './course.js';
+import { PARTS, cleanLook } from './look.js';
 
 let course = courses[0]; // 지금 그려 둔 맵
 
@@ -111,11 +112,34 @@ function faceTex(id) {
   if (id === 'bunny') { g.fillStyle = '#fff'; g.lineWidth = 5; g.fillRect(110, 184, 36, 30); g.strokeRect(110, 184, 18, 30); g.strokeRect(128, 184, 18, 30); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-// 로블록스 캐릭터처럼 네모난 몸, 팔, 다리에 둥근 머리
-export function character(id) {
+// 모자와 안경. 머리 가운데가 (0, 0, 0)이고 앞이 +x, 정수리가 y 0.44
+const cylAt = (a, b, h, col, x, y, z) => mesh(new THREE.CylinderGeometry(a, b, h, 24), plastic(col), x, y, z), blob = (r, col, x, y, z) => mesh(new THREE.SphereGeometry(r, 16, 12), plastic(col), x, y, z);
+const HATS = [
+  () => [],
+  () => { const dome = mesh(new THREE.SphereGeometry(0.56, 24, 10, 0, 6.2832, 0, Math.PI / 2), plastic(0x2f6fe0, { side: THREE.DoubleSide }), 0, 0.26, 0), brim = cylAt(0.4, 0.4, 0.07, 0x1f4fae, 0.5, 0.29, 0); dome.scale.y = 0.85; return [dome, brim, blob(0.07, 0xffffff, 0, 0.75, 0)]; },
+  () => [mesh(new THREE.CylinderGeometry(0.43, 0.38, 0.26, 20, 1, true), plastic(0xffc21a, { side: THREE.DoubleSide }), 0, 0.55, 0), ...Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * 6.2832, x = Math.cos(a) * 0.42, z = Math.sin(a) * 0.42, p = mesh(new THREE.ConeGeometry(0.13, 0.3, 4), plastic(0xffc21a), x, 0.8, z); return [p, blob(0.06, i % 2 ? 0x2f6fe0 : 0xe5383b, x * 1.02, 0.55, z * 1.02), blob(0.05, 0xffffff, x, 0.96, z)]; }).flat()],
+  () => [cylAt(0.68, 0.68, 0.07, 0x22242b, 0, 0.47, 0), cylAt(0.44, 0.4, 0.72, 0x22242b, 0, 0.84, 0), cylAt(0.42, 0.42, 0.15, 0xd6307f, 0, 0.58, 0)],
+  () => [...[-1, 1].map((s) => { const m = mesh(new THREE.ConeGeometry(0.26, 0.46, 18), plastic(0xff5fa8), 0.12, 0.62, s * 0.24); m.rotation.x = -s * Math.PI / 2; m.scale.x = 0.55; return m; }), blob(0.13, 0xd6307f, 0.14, 0.62, 0)],
+  () => [mesh(new THREE.ConeGeometry(0.38, 0.95, 24), plastic(0x3f7bea), 0, 0.88, 0), ...[[0.3, 0.6], [0.2, 0.86], [0.11, 1.1]].flatMap(([r, y], k) => [0, 1, 2, 3, 4].map((i) => blob(0.055, [0xffd84a, 0xffffff, 0xff7fb6][k], Math.cos(i * 1.257 + k) * r, y, Math.sin(i * 1.257 + k) * r))), blob(0.14, 0xffd84a, 0, 1.38, 0)],
+  () => [...Array.from({ length: 6 }, (_, i) => { const m = blob(0.13, 0xffffff, 0.3 + 0.04, 0.5 + Math.cos(i * 1.047) * 0.19, 0.3 + Math.sin(i * 1.047) * 0.19); m.scale.x = 0.5; return m; }), blob(0.12, 0xffc21a, 0.39, 0.5, 0.3)],
+  () => { const h = mesh(new THREE.TorusGeometry(0.42, 0.06, 10, 32), new THREE.MeshBasicMaterial({ color: 0xffe14d }), 0, 1.4, 0); h.rotation.x = Math.PI / 2; return [h]; },
+];
+function glasses(kind) {
+  if (!kind) return [];
+  const col = [0, 0x222222, 0x15171c, 0x1f8fe0][kind], out = [], side = new THREE.TorusGeometry(0.56, 0.035, 6, 24, Math.PI);
+  for (const z of [-0.2, 0.2]) {
+    const lens = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 20), kind === 2 ? plastic(0x15171c) : new THREE.MeshPhongMaterial({ color: kind === 3 ? 0x8fe6ff : 0xffffff, transparent: true, opacity: kind === 3 ? 0.5 : 0.2 }), 0.55, 0.11, z), ring = mesh(new THREE.TorusGeometry(0.175, kind === 3 ? 0.06 : 0.035, 8, 24), plastic(col), 0.56, 0.11, z);
+    lens.rotation.z = Math.PI / 2; ring.rotation.y = Math.PI / 2; out.push(lens, ring);
+  }
+  const band = mesh(side, plastic(col), 0, 0.11, 0); band.rotation.set(Math.PI / 2, 0, Math.PI / 2); out.push(band, mesh(new THREE.BoxGeometry(0.05, 0.05, 0.1), plastic(col), 0.57, 0.13, 0));
+  return out;
+}
+// 로블록스 캐릭터처럼 네모난 몸, 팔, 다리에 둥근 머리. look은 꾸미기에서 고른 차림
+export function character(id, look) {
+  const [hat, eye, top, bottom] = cleanLook(look), shirt = PARTS[2].items[top].color ?? CHARS[id].shirt, pants = PARTS[3].items[bottom].color ?? 0x33507a;
   const c = CHARS[id], g = new THREE.Group(), skin = c.skin, part = (w, h, d, col, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), plastic(col), x, y, z);
   // 얼굴이 +x(튜브 안쪽)를 보고, 엉덩이가 -x
-  g.add(part(0.58, 1, 1.06, c.shirt, 0, 0.8, 0));
+  g.add(part(0.58, 1, 1.06, shirt, 0, 0.8, 0));
   const head = new THREE.Group(); head.position.set(0.02, 1.76, 0); g.add(head);
   const R = 0.52, H = 0.44, q = 0.15, side = []; for (const [cy, a0] of [[-H + q, -Math.PI / 2], [H - q, 0]]) for (let i = 0; i <= 5; i++) { const a = a0 + (i / 5) * (Math.PI / 2); side.push(new THREE.Vector2(R - q + Math.cos(a) * q, cy + Math.sin(a) * q)); }
   head.add(mesh(new THREE.LatheGeometry([new THREE.Vector2(0, -H), ...side, new THREE.Vector2(0, H)], 28), plastic(skin)));
@@ -124,9 +148,10 @@ export function character(id) {
   if (id === 'cat') for (const z of [-0.3, 0.3]) { const e = mesh(new THREE.ConeGeometry(0.24, 0.42, 4), plastic(skin), 0, 0.6, z); e.rotation.y = Math.PI / 4; head.add(e); }
   if (id === 'bunny') for (const z of [-0.22, 0.22]) head.add(part(0.16, 0.85, 0.24, skin, 0, 0.82, z), part(0.05, 0.58, 0.12, 0xff9ab8, 0.08, 0.82, z));
   if (id === 'frog') for (const z of [-0.27, 0.27]) head.add(mesh(new THREE.SphereGeometry(0.22, 14, 10), plastic(0xffffff), 0.1, 0.5, z), mesh(new THREE.SphereGeometry(0.11, 10, 8), plastic(0x222222), 0.27, 0.53, z));
-  for (const z of [-0.74, 0.74]) { const a = new THREE.Group(); a.position.set(0, 1.08, z); a.rotation.z = -0.15; a.add(part(0.42, 0.42, 0.4, c.shirt, 0.02, 0, 0), part(0.66, 0.4, 0.38, skin, 0.55, 0, 0)); g.add(a); }
-  const legs = [-0.27, 0.27].map((z) => { const l = new THREE.Group(); l.position.set(-0.15, 0.35, z); l.add(part(0.86, 0.46, 0.5, 0x33507a, -0.4, 0, 0), part(0.2, 0.48, 0.52, 0x26282e, -0.9, 0, 0)); g.add(l); return l; });
-  const butt = part(0.62, 0.62, 1.02, 0x33507a, -0.36, 0.55, 0); g.add(butt);
+  for (const z of [-0.74, 0.74]) { const a = new THREE.Group(); a.position.set(0, 1.08, z); a.rotation.z = -0.15; a.add(part(0.42, 0.42, 0.4, shirt, 0.02, 0, 0), part(0.66, 0.4, 0.38, skin, 0.55, 0, 0)); g.add(a); }
+  const legs = [-0.27, 0.27].map((z) => { const l = new THREE.Group(); l.position.set(-0.15, 0.35, z); l.add(part(0.86, 0.46, 0.5, pants, -0.4, 0, 0), part(0.2, 0.48, 0.52, 0x26282e, -0.9, 0, 0)); g.add(l); return l; });
+  for (const m of [...HATS[hat](), ...glasses(eye)]) head.add(m);
+  const butt = part(0.62, 0.62, 1.02, pants, -0.36, 0.55, 0); g.add(butt);
   g.userData = { legs, butt, head };
   return g;
 }
@@ -374,9 +399,9 @@ export class View {
     this.tube = tube; this.raft = makeRaft(tube); this.boat.add(this.raft);
   }
 
-  setPeople(ids) {
+  setPeople(ids, looks = []) {
     this.people.forEach((p) => this.boat.remove(p));
-    this.ids = ids; this.people = ids.map((id) => { const p = character(id); this.boat.add(p); return p; });
+    this.ids = ids; this.people = ids.map((id, i) => { const p = character(id, looks[i]); this.boat.add(p); return p; });
     this.fresh = true;
   }
 

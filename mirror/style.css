@@ -24,9 +24,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outl
 #chars button, #levels button { background: #fff; border: 3px solid var(--line); }
 #chars button { font-size: 30px; padding: 6px 0 4px; line-height: 1.1; }
 #chars button small { display: block; font-size: 14px; }
-#levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+#levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 8px; }
 #levels button { padding: 6px 0 4px; font-size: 24px; line-height: 1.15; }
-#levels small { display: block; font-size: 13px; line-height: 1.2; white-space: pre-line; }
+#levels small { display: block; font-size: 13px; line-height: 1.2; }
+#prize { margin: 0 0 12px !important; font-size: 17px; }
 #chars button[aria-pressed=true], #levels button[aria-pressed=true] { border-color: var(--main); background: #ede5ff; }
 #levels button:disabled { background: #e9e6f0; color: #5c5475; cursor: default; }
 #joinForm { display: flex; gap: 8px; }

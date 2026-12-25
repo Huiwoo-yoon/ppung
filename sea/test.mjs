@@ -2,6 +2,8 @@
 import assert from 'node:assert';
 import { Sea, DT, TRAPS, SPOTS, ITEMS, FISH, ICE, FOOD, STARTS, GOAL, TIME, SEA, dist, parts } from './sea.js';
 import { ARMS } from './arms.js';
+import { cleanLook, PARTS } from '../look.js';
+for (const v of [undefined, null, 'x', {}, [99, -1, 1.5, '1'], ['__proto__', 'length']]) assert.deepEqual(cleanLook(v), [0, 0, 0, 0]); assert.deepEqual(cleanLook([7, 3, 7, 7, 9]), [7, 3, 7, 7]); assert.equal(PARTS.length, 4); // 친구가 이상한 차림을 보내도 괜찮다
 import { Wallet } from '../economy.js';
 import { Bot } from './bot.js';
 
@@ -50,8 +52,10 @@ for (const [i, it] of ITEMS.entries()) {
   assert.equal(seen.size, 10); assert(!seen.has(ICE) && !seen.has(FOOD)); assert.equal(kinds.size, FISH.length); console.log(`낚시 ${caught}마리 잡고 ${lost}마리 놓침`); }
 
 { // 상점 무기: 돈이 있어야 한 번 사고, 산 것만 태어날 때마다 채워진다. 줍기나 낚시로는 안 나온다
-  const mem = {}, w = new Wallet({ getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } }); assert(!w.buyArm(ARMS[0])); w.earn(500 + 700); assert(w.buyArm(ARMS[0])); assert(!w.buyArm(ARMS[0])); assert(w.buyArm(ARMS[1])); assert(w.read().coins < 1); assert.deepEqual(w.read().arms, ['marble', 'balloon']);
-  const s = duo({ arms: w.read().arms }), p = s.get('a'); assert.deepEqual(p.inv.slice(12), [10, 5, ...Array(13).fill(0)]); assert(s.get('b').inv.slice(12).every((n) => !n)); p.inv[12] = 0; p.inv[3] = 2; s.spawn(p); assert.equal(p.inv[12], 10); assert.equal(p.inv[3], 2); }
+  const mem = {}, w = new Wallet({ getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } }); assert(!w.buyArm(ARMS[0])); w.earn(500 + 700); assert(w.buyArm(ARMS[0])); assert(!w.buyArm(ARMS[2])); assert(w.buyArm(ARMS[1])); assert(w.read().coins < 1); assert.deepEqual(w.read().arms, { marble: 1, balloon: 1 }); w.earn(500 * 40); for (let i = 0; i < 40; i++) assert(w.buyArm(ARMS[0])); // 계속 살 수 있다
+  assert.deepEqual(w.read().arms, { marble: 41, balloon: 1 }); { const x = JSON.stringify({ arms: ['marble', 'bat'] }), v = new Wallet({ getItem: (k) => (k === 'ppung.save' ? x : null), setItem() {} }); assert.deepEqual(v.read().arms, { marble: 1, bat: 1 }); } // 옛 저장
+  { const old = JSON.parse(mem['ppung.save']); delete old.arms; mem['ppung.save'] = JSON.stringify(old); w.tick(); assert.deepEqual(w.read().arms, { marble: 41, balloon: 1 }); } // 옛 버전 탭이 저장을 덮어써도 무기는 남는다
+  const s = duo({ arms: w.read().arms }), p = s.get('a'); assert.deepEqual(p.inv.slice(12), [410, 5, ...Array(13).fill(0)]); assert(s.get('b').inv.slice(12).every((n) => !n)); p.inv[12] = 0; p.inv[3] = 2; s.spawn(p); assert.equal(p.inv[12], 410); assert.equal(p.inv[3], 2); }
 
 { // 허기: 배부르면 하트가 차고, 방귀는 배를 꺼뜨리고, 굶으면 하트가 준다. 어묵을 먹으면 찬다
   const s = duo(), p = s.get('a'); p.hp = 10; run(s, 6); assert(p.hp > 10); p.food = 7; p.ctl = { x: 1, z: 0, boost: true }; run(s, 4); assert(!p.fart && p.food <= 6); p.ctl = { x: 0, z: 0 };

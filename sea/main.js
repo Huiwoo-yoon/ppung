@@ -4,7 +4,9 @@ import { View } from './view.js';
 import { CHARS } from '../view.js';
 import { sfx, fart, unlock, setMuted, muted } from '../sound.js';
 import { openRoom, newCode } from '../net.js';
-import { Wallet, won } from '../economy.js';
+import { Wallet, won, cut } from '../economy.js';
+import { cleanLook, savedLook } from '../look.js';
+import { initDress } from '../dress.js';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), KO_MONEY = 100, WIN_MONEY = 500;
 const store = { get: (k) => localStorage.getItem('ppung.' + k), set: (k, v) => localStorage.setItem('ppung.' + k, v) };
@@ -24,13 +26,14 @@ function picks() {
   $('mute').textContent = muted ? '소리 켜기' : '소리 끄기'; document.querySelector('.purse').textContent = `💰 ${won(wallet.read().coins)}`;
 }
 $('mute').onclick = () => { setMuted(!muted); picks(); };
+initDress(() => myChar, () => demo());
 const cast = (n) => { const free = IDS.filter((c) => c !== myChar); return Array.from({ length: n }, (_, i) => ({ id: 'bot' + i, char: free[i], name: `AI ${CHARS[free[i]].name}`, local: true, bot: true })); };
 function setup(list, seed) { sea = new Sea(list, seed); me = sea.get(ID) || sea.players[0]; bots = list.filter((p) => p.bot).map((p) => new Bot(p.id)); view.setPeople(sea.players); }
 // 메뉴 뒤에서는 AI끼리 논다
-function demo() { setup([{ id: 'show', char: myChar, name: '', local: true, bot: true }, ...cast(3)], 3); sea.wait = 0; }
+function demo() { setup([{ id: 'show', char: myChar, look: savedLook(), name: '', local: true, bot: true }, ...cast(3)], 3); sea.wait = 0; }
 const show = (id) => { for (const k of ['menu', 'end', 'hud']) $(k).hidden = k !== id; };
 function menu(err = '') { leave(); mode = 'menu'; free(); show('menu'); $('home').hidden = $('chars').hidden = false; $('wait').hidden = true; $('err').textContent = err; $('big').textContent = $('cue').textContent = ''; $('ink').style.opacity = 0; $('veil').className = ''; picks(); demo(); }
-$('solo').onclick = () => { unlock(); start([{ id: ID, char: myChar, name: '나', local: true, arms: wallet.read().arms }, ...cast(botN)], 1 + Math.floor(Math.random() * 1e6)); };
+$('solo').onclick = () => { unlock(); start([{ id: ID, char: myChar, look: savedLook(), name: '나', local: true, arms: wallet.read().arms }, ...cast(botN)], 1 + Math.floor(Math.random() * 1e6)); };
 $('quit').onclick = $('toMenu').onclick = $('cancel').onclick = () => { room?.send({ k: 'bye', id: ID }); menu(); };
 $('again').onclick = () => (role === 'host' ? startRoom() : $('solo').onclick());
 function start(list, seed) { setup(list, seed); mode = 'play'; earned = 0; last = {}; held.clear(); lastCount = 9; show('hud'); drawBag(); }
@@ -44,24 +47,24 @@ async function connect(code, r) {
   try { const ch = await openRoom('SEA' + code, (m) => { if (room === ch && m && typeof m === 'object') onMsg(m); }); if (mine !== trying || mode !== 'menu') { ch.close(); return false; } room = ch; role = r; return true; } catch (e) { console.error(e); if (mine === trying) menu('인터넷 연결이 안 돼요. 잠시 뒤 다시 해 주세요.'); return false; }
 }
 function lobby(msg) { $('home').hidden = $('chars').hidden = true; $('wait').hidden = false; $('err').textContent = ''; $('waitMsg').textContent = msg; $('members').textContent = members.map((m) => CHARS[m.char].emoji).join(''); $('copy').hidden = $('begin').hidden = role !== 'host'; $('begin').disabled = members.length < 2; }
-$('host').onclick = async () => { unlock(); const code = newCode(); $('roomCode').textContent = code; lobby('방을 만드는 중…'); if (!(await connect(code, 'host'))) return; members = [{ id: ID, char: myChar }]; $('copy').textContent = '초대 링크 복사'; lobby('친구에게 방 코드를 알려 주세요'); };
+$('host').onclick = async () => { unlock(); const code = newCode(); $('roomCode').textContent = code; lobby('방을 만드는 중…'); if (!(await connect(code, 'host'))) return; members = [{ id: ID, char: myChar, look: savedLook() }]; $('copy').textContent = '초대 링크 복사'; lobby('친구에게 방 코드를 알려 주세요'); };
 $('copy').onclick = async () => { const link = `${location.origin}${location.pathname}?room=${$('roomCode').textContent}`; try { await navigator.clipboard.writeText(link); $('copy').textContent = '복사했어요'; } catch { prompt('이 링크를 복사하세요', link); } };
 $('joinForm').onsubmit = async (e) => {
   e.preventDefault(); unlock(); const code = $('code').value.trim().toUpperCase(); if (code.length !== 5) { $('err').textContent = '방 코드 다섯 글자를 넣어 주세요.'; return; }
   $('err').textContent = '들어가는 중…'; if (!(await connect(code, 'guest'))) return; $('roomCode').textContent = code; let n = 0;
-  const hello = () => { if (members.length) return clearInterval(timer); if (++n > 5) return menu('방을 찾지 못했어요. 코드를 확인해 주세요.'); room.send({ k: 'hello', id: ID, char: myChar }); }; hello(); timer = setInterval(hello, 1200);
+  const hello = () => { if (members.length) return clearInterval(timer); if (++n > 5) return menu('방을 찾지 못했어요. 코드를 확인해 주세요.'); room.send({ k: 'hello', id: ID, char: myChar, look: savedLook() }); }; hello(); timer = setInterval(hello, 1200);
 };
 $('begin').onclick = () => startRoom();
 function startRoom() { if (members.length < 2) return menu('친구가 모두 나갔어요.'); const m = { k: 'start', seed: 1 + Math.floor(Math.random() * 1e6), round: ++round, list: members }; for (const t of [0, 700, 1500]) setTimeout(() => { if (round === m.round) room?.send(m); }, t); online(m.seed); } // 놓칠 수 있으니 세 번
-function online(seed) { start(members.map((p) => ({ ...p, name: CHARS[p.char].name, local: p.id === ID, arms: p.id === ID ? wallet.read().arms : [] })), seed); const now = performance.now(); for (const p of sea.players) p.seen = now; }
+function online(seed) { start(members.map((p) => ({ ...p, name: CHARS[p.char].name, local: p.id === ID, arms: p.id === ID ? wallet.read().arms : {} })), seed); const now = performance.now(); for (const p of sea.players) p.seen = now; }
 function onMsg(m) {
   if (role === 'host' && m.k === 'hello' && typeof m.id === 'string') {
-    if (!members.some((p) => p.id === m.id)) { if (members.length >= 4 || mode === 'play') return room.send({ k: 'full', to: m.id }); const free = IDS.filter((c) => !members.some((p) => p.char === c)); members.push({ id: m.id, char: free.includes(m.char) ? m.char : free[0] }); if (mode === 'menu') lobby('친구에게 방 코드를 알려 주세요'); }
+    if (!members.some((p) => p.id === m.id)) { if (members.length >= 4 || mode === 'play') return room.send({ k: 'full', to: m.id }); const free = IDS.filter((c) => !members.some((p) => p.char === c)); members.push({ id: m.id, char: free.includes(m.char) ? m.char : free[0], look: cleanLook(m.look) }); if (mode === 'menu') lobby('친구에게 방 코드를 알려 주세요'); }
     return room.send({ k: 'lobby', list: members });
   }
   if (role === 'guest') {
     if (m.k === 'full' && m.to === ID) return menu('방이 꽉 찼거나 이미 싸우는 중이에요.');
-    if (m.k === 'lobby' || m.k === 'start') { const list = Array.isArray(m.list) ? m.list.filter((p) => p && typeof p.id === 'string' && CHARS[p.char]).slice(0, 4).map(({ id, char }) => ({ id, char })) : []; if (!list.some((p) => p.id === ID)) return; members = list; hostId = list[0].id; if (m.k === 'lobby') { if (mode === 'menu') lobby('방장이 시작하기를 기다려요'); } else if (Number.isInteger(m.seed) && m.round > round) { round = m.round; online(m.seed); } return; }
+    if (m.k === 'lobby' || m.k === 'start') { const list = Array.isArray(m.list) ? m.list.filter((p) => p && typeof p.id === 'string' && CHARS[p.char]).slice(0, 4).map(({ id, char, look }) => ({ id, char, look: cleanLook(look) })) : []; if (!list.some((p) => p.id === ID)) return; members = list; hostId = list[0].id; if (m.k === 'lobby') { if (mode === 'menu') lobby('방장이 시작하기를 기다려요'); } else if (Number.isInteger(m.seed) && m.round > round) { round = m.round; online(m.seed); } return; }
   }
   if (m.k === 'bye') { members = members.filter((p) => p.id !== m.id); if (role === 'guest' && m.id === hostId && mode !== 'play') return menu('방장이 나갔어요.'); if (mode === 'menu' && members.length) lobby($('waitMsg').textContent); if (mode === 'play') gone(sea.get(m.id)); return; }
   if (mode !== 'play' || m.round !== round) return;
@@ -74,7 +77,7 @@ function network(now) { for (const m of sea.out) room.send({ ...m, round }); sea
 const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', Space: 'fart' }, held = new Set(), stick = { id: -1, dx: 0, dy: 0 }, C = $('c');
 let drag = -1, dx0 = 0, dy0 = 0; const playing = () => mode === 'play' && sea.mode !== 'over', free = () => { if (document.pointerLockElement) document.exitPointerLock(); };
 const look = (x, y, k) => { me.a += x * k; me.p = Math.max(-0.9, Math.min(0.6, me.p - y * k)); };
-const usable = (i) => i <= FOOD || me.arms?.includes(ITEMS[i].id);
+const usable = (i) => i <= FOOD || me.arms?.[ITEMS[i].id];
 function pick(i, step = 1) { do i = (i + ITEMS.length) % ITEMS.length; while (!usable(i) && ((i += step), true)); me.sel = i; drawBag(); toast(`${ITEMS[me.sel].icon} ${ITEMS[me.sel].name}: ${ITEMS[me.sel].desc}`, 1200); }
 function hurl() {
   const i = me.sel; if (!playing() || me.dead) return;
@@ -104,9 +107,9 @@ function steer() {
 // ---------- 화면 표시 ----------
 let toastT = 0, lastCount = 9, last = {};
 function toast(s, ms = 2200) { $('toast').textContent = s; $('toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), ms); }
-const slots = ITEMS.map((t, i) => { const b = document.createElement('button'); b.innerHTML = `<i>${t.icon}</i><b></b>`; b.title = `${t.name}: ${t.desc}`; b.onclick = () => { pick(i); b.blur(); }; $(t.id ? 'arms' : 'bag').append(b); return b; });
+const slots = ITEMS.map((t, i) => { const b = document.createElement('button'); b.innerHTML = `<i>${t.icon}</i><b></b>`; b.title = `${t.name}: ${t.desc}`; b.onclick = () => { if (usable(i)) pick(i); else toast(`🔒 ${t.icon} ${t.name}: 상점에서 ${won(cut(t.price, wallet.read().rebirth))}원에 살 수 있어요`); b.blur(); }; $(t.id ? 'arms' : 'bag').append(b); return b; });
 for (const [id, icon] of [['hearts', '❤️'], ['food', '🍗']]) for (let i = 0; i < 10; i++) { const s = document.createElement('span'); s.dataset.i = icon; $(id).append(s); }
-function drawBag() { const key = me.inv.join() + '/' + me.sel; if (last.bag === key) return; last.bag = key; document.body.classList.toggle('armed', me.arms?.length > 0); slots.forEach((b, i) => { b.hidden = !usable(i); b.children[1].textContent = me.inv[i] || ''; b.classList.toggle('none', !me.inv[i]); b.setAttribute('aria-pressed', i === me.sel); b.setAttribute('aria-label', `${ITEMS[i].name} ${me.inv[i]}개`); }); }
+function drawBag() { const key = me.inv.join() + '/' + me.sel; if (last.bag === key) return; last.bag = key; slots.forEach((b, i) => { b.classList.toggle('locked', !usable(i)); b.children[1].textContent = me.inv[i] > 999 ? '999+' : me.inv[i] || ''; b.classList.toggle('none', !me.inv[i]); b.setAttribute('aria-pressed', i === me.sel); b.setAttribute('aria-label', usable(i) ? `${ITEMS[i].name} ${me.inv[i]}개` : `${ITEMS[i].name} 아직 안 샀어요`); }); }
 function meter(id, v, name) { v = Math.ceil(v); if (last[id] === v) return; last[id] = v; $(id).setAttribute('aria-label', `${name} ${v / 2}칸`); $(id).classList.toggle('low', v <= 6); [...$(id).children].forEach((s, i) => s.style.setProperty('--f', Math.max(0, Math.min(2, v - i * 2)) * 50 + '%')); }
 function minimap() {
   const g = $('mini').getContext('2d'), W = 360, k = 172 / SEA, X = (v) => W / 2 + v * k; g.clearRect(0, 0, W, W); g.fillStyle = '#1487cf'; g.beginPath(); g.arc(180, 180, 178, 0, 7); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -115,7 +118,7 @@ function minimap() {
   for (const p of sea.players) { if (p.dead) continue; g.save(); g.translate(X(p.x), X(p.z)); if (p === me) { g.rotate(me.a); g.fillStyle = '#fff'; g.strokeStyle = '#17324d'; g.lineWidth = 4; g.beginPath(); g.moveTo(17, 0); g.lineTo(-11, 11); g.lineTo(-11, -11); g.closePath(); g.stroke(); g.fill(); } else { g.font = '28px sans-serif'; g.fillText(CHARS[p.char].emoji, 0, 0); } g.restore(); }
 }
 function hud(now) {
-  $('time').textContent = clock(Math.max(0, TIME - (sea.mode === 'count' ? 0 : sea.t))); $('money').textContent = `💰 ${won(earned)}`; meter('hearts', me.hp, '하트'); meter('food', me.food, '허기'); drawBag();
+  $('time').textContent = clock(Math.max(0, TIME - (sea.mode === 'count' ? 0 : sea.t))); if (last.money !== earned) $('money').textContent = `💰 ${won((last.money = earned))}`; meter('hearts', me.hp, '하트'); meter('food', me.food, '허기'); drawBag();
   const r = sea.ranking().map((p) => `<span class="${p === me ? 'me' : ''}">${CHARS[p.char].emoji} ${p === me ? '나' : p.name} ${sea.score(p.id)}</span>`).join(''); if (r !== last.rank) $('ranks').innerHTML = last.rank = r;
   if (now > (last.map || 0)) { last.map = now + 80; minimap(); }
   $('keys').style.opacity = sea.t > 20 ? 0 : 1; $('ink').style.opacity = me.ink > 0 ? 1 : 0; const veil = now < (last.red || 0) ? 'hurt' : me.frozen > 0 ? 'ice' : me.zone === 'fog' ? 'fog' : ''; if ($('veil').className !== veil) $('veil').className = veil;

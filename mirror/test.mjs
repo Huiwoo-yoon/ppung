@@ -1,10 +1,12 @@
 // node test.mjs — 미로를 늘 빠져나갈 수 있는지, 벽을 못 뚫는지, 돈 계산이 맞는지 화면 없이 확인
 import assert from 'node:assert';
 import { Maze, LEVELS, autopilot, rng, GIFT, COIN } from './maze.js';
+import { Wallet as Purse } from '../economy.js';
 import { Wallet, ITEMS, ALBA, albaCost, albaRate, won } from './economy.js';
 
+assert.equal(LEVELS.length, 20); assert.equal(LEVELS[0].reward, 1e4); assert.equal(LEVELS[19].reward, 1e8); assert(LEVELS.every((L, i) => !i || (L.reward > LEVELS[i - 1].reward && L.n >= LEVELS[i - 1].n))); console.log('상금', LEVELS.map((L) => won(L.reward)).join(' '));
 for (const [lv, L] of LEVELS.entries()) {
-  let len = 0, sec = 0, worst = 0; const K = 200;
+  let len = 0, sec = 0, worst = 0; const K = lv < 5 ? 200 : 40;
   for (let seed = 1; seed <= K; seed++) {
     const m = new Maze(lv, seed * 7919), N = m.n * m.n;
     assert(m.toExit.every((d) => d >= 0), '막힌 칸');
@@ -36,7 +38,11 @@ for (const [lv, L] of LEVELS.entries()) {
   assert(w.buyAlba(0)); assert.equal(w.read().coins, 700 - albaCost(0, 0)); const c = w.read().coins;
   now += 10_000; w.tick(); assert.equal(w.read().coins, c + 10 * albaRate(w.read().alba));
   now += 1e9; w.tick(); assert.equal(w.read().coins, c + 3610); // 꺼 둔 동안은 1시간까지만
-  mem['mirror.save'] = '깨짐'; assert.equal(w.read().coins, 0);
+  { // 뿡뿡 튜브와 한 지갑: 예전에 따로 모은 돈은 한 번만 합쳐지고, 환생 할인도 같이 받는다
+    const m = { 'mirror.save': JSON.stringify({ coins: 500, items: [1, 1, 1, 1, 1] }) }, st = { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }, a = new Purse(st, () => 5), b = new Wallet(st, () => 5);
+    a.earn(100); assert.equal(b.read().coins, 600); b.tick(); b.tick(); assert.equal(a.read().coins, 600); assert.equal(b.read().coins, 600); b.earn(1e8); assert.equal(a.read().coins, 1e8 + 600); assert(a.exchange(0, 60)); assert.equal(b.read().coins, 1e8);
+    m['ppung.vault'] = JSON.stringify({ rebirth: 1 }); assert(b.buyItem(2)); assert.equal(a.read().coins, 1e8 - 240); assert.equal(a.read().rebirth, 1); }
+  mem['mirror.save'] = '깨짐'; mem['ppung.save'] = '깨짐'; assert.equal(w.read().coins, 0);
   assert.equal(won(12345), '1.23만'); assert.equal(ALBA.length, 4);
 }
 console.log('모두 통과');
