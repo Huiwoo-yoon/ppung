@@ -1,0 +1,10 @@
+/* 낚시터. 기본 모양은 ../style.css와 ../sea/style.css */
+#fight { position: absolute; left: 50%; top: calc(56px + env(safe-area-inset-top)); translate: -50% 0; width: min(420px, 60vw); text-align: center; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; font-size: 18px; }
+#fight b { font-weight: 400; } .line { height: 14px; background: #17324d; border: 2px solid #000; margin: 2px 0 6px; } .line i { display: block; height: 100%; transform-origin: left; }
+.line.time i { background: #ffe14d; } .line.hp i { background: #ff4d5e; }
+#aim { opacity: .8; } #keys { top: auto; right: auto; left: 50%; translate: -50% 0; bottom: calc(92px + env(safe-area-inset-bottom)); }
+#bag { grid-template-columns: repeat(11, 1fr); } #bag > span { position: relative; aspect-ratio: 1; display: grid; place-items: center; border-radius: 4px; background: #c4d3df; font-size: clamp(18px, 4vw, 29px); line-height: 1; } #bag .none i { opacity: .45; filter: grayscale(1); }
+#rodBtn { right: 20px; bottom: calc(120px + env(safe-area-inset-bottom)); width: 104px; height: 104px; background: #1f7a50 !important; color: #fff; font-size: 24px; }
+#toSea { display: block; padding: 10px; border-radius: 12px; background: #0b7d8f; color: #fff; text-decoration: none; font-size: 19px; } #toSea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#dressUp { margin-bottom: 10px; }
+@media (max-width: 700px) { #fight { top: 70px; width: 80vw; } #info { left: auto; right: 12px; } #keys { width: max-content; } }

@@ -14,9 +14,6 @@
 #ranks { position: absolute; left: 12px; top: calc(62px + env(safe-area-inset-top)); display: grid; gap: 4px; font-size: 18px; color: #fff; }
 #ranks span { background: rgba(23, 50, 77, .82); border-radius: 10px; padding: 3px 10px; } #ranks .me { background: #a3245f; }
 #aim { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; translate: -50% -50%; background: linear-gradient(#fff, #fff) 50%/3px 100% no-repeat, linear-gradient(#fff, #fff) 50%/100% 3px no-repeat; filter: drop-shadow(0 0 2px #000); }
-#fight { position: absolute; left: 50%; top: calc(56px + env(safe-area-inset-top)); translate: -50% 0; width: min(420px, 60vw); text-align: center; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; font-size: 18px; }
-#fight b { font-weight: 400; } .line { height: 14px; background: #17324d; border: 2px solid #000; margin: 2px 0 6px; } .line i { display: block; height: 100%; transform-origin: left; }
-.line.time i { background: #ffe14d; } .line.hp i { background: #ff4d5e; }
 #cue { position: absolute; left: 0; right: 0; top: 62%; text-align: center; color: #ffb52e; font-size: min(34px, 7.5vw); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
 #bottom { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(640px, calc(100vw - 16px)); container-type: inline-size; }
 #vitals { display: flex; justify-content: space-between; margin-bottom: 5px; } #vitals > div { display: flex; } #food { flex-direction: row-reverse; }
@@ -30,15 +27,16 @@
 #ink, #veil { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; } #ink { background: radial-gradient(circle at 30% 35%, #0a0612 24%, transparent 40%), radial-gradient(circle at 72% 30%, #0a0612 22%, transparent 37%), radial-gradient(circle at 55% 68%, #0a0612 28%, transparent 45%), rgba(10, 6, 18, .55); }
 #veil.hurt { background: rgba(220, 20, 40, .4); opacity: 1; transition: none; } #veil.fog { background: rgba(90, 190, 50, .3); opacity: 1; } #veil.ice { background: rgba(190, 235, 255, .55); opacity: 1; }
 #touch { display: none; } #touch button { position: absolute; border-radius: 50%; padding: 0; touch-action: none; background: rgba(255, 255, 255, .88); }
-#touch [data-k=throw] { right: 16px; bottom: calc(112px + env(safe-area-inset-bottom)); width: 92px; height: 92px; background: #d6307f; color: #fff; font-size: 22px; } #touch [data-k=fart] { right: 116px; bottom: calc(104px + env(safe-area-inset-bottom)); width: 70px; height: 70px; font-size: 24px; } #touch [data-k=rod] { right: 24px; bottom: calc(214px + env(safe-area-inset-bottom)); width: 72px; height: 72px; font-size: 32px; } #touch [data-k=eat] { right: 106px; bottom: calc(184px + env(safe-area-inset-bottom)); width: 58px; height: 58px; font-size: 26px; }
+#touch [data-k=throw] { right: 16px; bottom: calc(112px + env(safe-area-inset-bottom)); width: 92px; height: 92px; background: #d6307f; color: #fff; font-size: 22px; } #touch [data-k=fart] { right: 116px; bottom: calc(104px + env(safe-area-inset-bottom)); width: 70px; height: 70px; font-size: 24px; } #touch [data-k=eat] { right: 106px; bottom: calc(184px + env(safe-area-inset-bottom)); width: 58px; height: 58px; font-size: 26px; }
 #stick { position: absolute; width: 120px; height: 120px; margin: -60px; border-radius: 50%; background: rgba(255, 255, 255, .3); border: 3px solid rgba(255, 255, 255, .8); } #stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: #fff; }
 @media (pointer: coarse) { #touch { display: block; } }
-@media (max-width: 700px) { #mini { width: 112px; height: 112px; } #info { translate: none; left: 92px; font-size: 16px; padding: 7px 10px; } #ranks { font-size: 16px; } #keys { top: auto; bottom: 120px; right: 50%; translate: 50% 0; font-size: 14px; white-space: normal; width: calc(100vw - 48px); } #fight { top: 132px; } #toast { top: 25%; } }
-@media (max-height: 600px) { #mini { width: 110px; height: 110px; } #bottom { width: min(460px, 52vw); } #keys { top: 130px; } #touch [data-k=throw] { bottom: 20px; } #touch [data-k=fart] { bottom: 14px; } #touch [data-k=rod] { bottom: 122px; } #touch [data-k=eat] { bottom: 94px; } }
+@media (max-width: 700px) { #mini { width: 112px; height: 112px; } #info { translate: none; left: 92px; font-size: 16px; padding: 7px 10px; } #ranks { font-size: 16px; } #keys { top: auto; bottom: 120px; right: 50%; translate: 50% 0; font-size: 14px; white-space: normal; width: calc(100vw - 48px); } #toast { top: 25%; } }
+@media (max-height: 600px) { #mini { width: 110px; height: 110px; } #bottom { width: min(460px, 52vw); } #keys { top: 130px; } #touch [data-k=throw] { bottom: 20px; } #touch [data-k=fart] { bottom: 14px; } #touch [data-k=eat] { bottom: 94px; } }
 #toast { font-size: min(30px, 6vw); word-break: keep-all; }
+#toFish { background: #1f8a5b !important; color: #fff !important; }
 /* 상점에서 산 무기 줄 */
 #arms { grid-template-columns: repeat(15, 1fr); margin-bottom: 4px; } #arms button { background: #d9a441; } #arms button[aria-pressed=true] { background: #ffd98a; } #arms .locked { background: #6d7f8f; } #arms .locked::after { content: '🔒'; position: absolute; right: 1px; bottom: 1px; font-size: 12px; line-height: 1.2; }
-#toShop { display: block; margin-top: 10px; padding: 9px; border-radius: 12px; background: #ffd84a; color: var(--ink); text-decoration: none; font-size: 19px; } #toShop:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+#toShop, #toFish { display: block; margin-top: 10px; padding: 9px; border-radius: 12px; background: #ffd84a; color: var(--ink); text-decoration: none; font-size: 19px; } #toShop:focus-visible, #toFish:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 @container (max-width: 460px) { #arms { grid-template-columns: repeat(8, 1fr); } #arms button { aspect-ratio: 1.25; } }
 @media (max-width: 700px) { #keys { bottom: 175px; } }
 @media (max-width: 480px) { #touch button { translate: 0 -76px; } }

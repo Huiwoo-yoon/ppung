@@ -19,7 +19,7 @@ export function initBank(wallet, sfx) {
   function show() {
     const d = wallet.read(); q('.cash').textContent = `💰 ${won(d.coins)}`;
     gems.forEach((e, i) => { e.querySelector('em').textContent = `${won(d.gems[i])}개`; for (const b of e.querySelectorAll('button')) b.classList.toggle('poor', (i ? d.gems[i - 1] : d.coins) < GEMS[i].need); });
-    again.querySelector('em').textContent = `${d.rebirth}번`; again.querySelector('small').textContent = `다이아몬드 블록 ${won(d.gems[4])} / ${won(REBIRTH)}개`; again.querySelector('button').classList.toggle('poor', d.gems[4] < REBIRTH);
+    again.querySelector('em').textContent = `${d.rebirth}번`; again.querySelector('small').textContent = `다이아몬드 블록 ${won(d.gems[4])} / ${won(REBIRTH)}개 · 돈이 모두 없어져요`; again.querySelector('button').classList.toggle('poor', d.gems[4] < REBIRTH);
     q('h2 small').textContent = d.rebirth ? `지금 상점이 ${saleOf(d.rebirth)}% 싸요` : '할 때마다 상점이 20%씩 싸져요';
   }
   for (const b of document.querySelectorAll('.bankBtn')) b.onclick = () => { from = $('shop') && !$('shop').hidden ? 'shop' : 'menu'; $(from).hidden = true; el.hidden = false; q('.msg').textContent = ''; show(); };

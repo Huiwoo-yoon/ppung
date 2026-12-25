@@ -82,7 +82,7 @@ for (const [type, lost] of [['waddle', 0], ['belly', 0], ['throw', 1]]) { const 
     v.earn(9); assert(!v.exchange(0) && !v.exchangeAll() && !v.cashOut()); v.earn(90000 + 9000 + 900 + 90 + 10); assert(v.exchange(0, 1)); assert.deepEqual(v.read().gems, [1, 0, 0, 0, 0]); assert(v.exchangeAll()); assert.deepEqual(v.read().gems, [1, 1, 1, 1, 1]); assert.equal(v.read().coins, 9); assert(!v.exchange(3));
     { const old = JSON.parse(m['ppung.save']); m['ppung.save'] = JSON.stringify({ coins: old.coins }); v.tick(); assert.deepEqual(v.read().gems, [1, 1, 1, 1, 1]); } // 옛 탭이 덮어써도 남는다
     assert(v.cashOut()); assert.equal(v.read().coins, 100009); assert(!v.reborn());
-    v.earn(REBIRTH * 90000 - 100009); assert(v.exchangeAll()); assert.deepEqual(v.read().gems, [0, 0, 0, 0, REBIRTH]); assert(v.reborn() && !v.reborn()); assert.deepEqual([v.read().gems[4], v.read().rebirth, v.read().coins], [0, 1, 0]);
+    v.earn(REBIRTH * 90000 - 100009); assert(v.exchangeAll()); assert.deepEqual(v.read().gems, [0, 0, 0, 0, REBIRTH]); v.earn(777); assert(v.reborn() && !v.reborn()); /* 돈도 0이 된다 */ assert.deepEqual([v.read().gems[4], v.read().rebirth, v.read().coins], [0, 1, 0]);
     v.earn(1600); assert(v.pickTube('melon')); assert.equal(v.read().coins, 0); assert.equal(cut(2000, 0), 2000); assert.equal(cut(500, 2), 320); assert.equal(cut(500, 999), 1); } // 환생하면 20%씩 싸다
   mem['ppung.save'] = '{broken'; assert.equal(w.read().coins, 0); assert.equal(betterTube('donut', 'tire'), 'tire'); assert.equal(betterTube('melon', 'x'), 'melon');
   assert.equal(won(9999.9), '9,999'); assert.equal(won(12345), '1.23만'); assert.equal(won(1e8), '1억'); assert.equal(ALBA.length, 4); }

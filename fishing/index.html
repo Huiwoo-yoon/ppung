@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>낚시터 - 뿡뿡 튜브</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎣</text></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../sea/style.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" hidden>
+  <div id="info"><span id="count"></span></div>
+  <button id="quit">나가기</button>
+  <div id="aim"></div>
+  <div id="fight" hidden>
+    <b>타이머</b><div class="line time"><i id="fTime"></i></div>
+    <b id="fName"></b><div class="line hp"><i id="fHp"></i></div>
+  </div>
+  <div id="cue"></div>
+  <div id="keys"><kbd>왼쪽 클릭</kbd> 던지기·당기기·때리기<br><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>Esc</kbd> 마우스 보이기</div>
+  <div id="bottom"><div id="bag" class="bag" role="list" aria-label="낚시 가방"></div></div>
+  <div id="stick" hidden><i></i></div>
+  <div id="touch"><button id="rodBtn">🎣 낚시</button></div>
+</div>
+<div id="toast" role="status"></div>
+
+<main id="menu">
+  <section class="card">
+    <a id="back" href="../">← 뿡뿡 튜브</a>
+    <h1>낚시터</h1>
+    <p>큰 생선을 잡으면 무기와 어묵이 나와요.<br>가방에 모아서 바다 싸움터에서 써요!</p>
+    <div id="chars"></div>
+    <button id="dressUp">👕 꾸미기 <small>모자, 안경, 옷 색</small></button>
+    <button class="go" id="start">낚시하기</button>
+    <a id="toSea" href="../sea/">🌊 바다 싸움터 가기</a>
+    <details id="help"><summary>나오는 무기 보기</summary><ul id="itemList"></ul></details>
+    <footer><span></span><button id="mute"></button></footer>
+  </section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

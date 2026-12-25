@@ -1,6 +1,6 @@
 // node sea/test.mjs — 바다 싸움터 규칙을 화면 없이 확인
 import assert from 'node:assert';
-import { Sea, DT, TRAPS, SPOTS, ITEMS, FISH, ICE, FOOD, STARTS, GOAL, TIME, SEA, dist, parts } from './sea.js';
+import { Sea, DT, TRAPS, ITEMS, ICE, FOOD, LUNCH, STARTS, GOAL, TIME, SEA, dist, parts } from './sea.js';
 import { ARMS } from './arms.js';
 import { cleanLook, PARTS } from '../look.js';
 for (const v of [undefined, null, 'x', {}, [99, -1, 1.5, '1'], ['__proto__', 'length']]) assert.deepEqual(cleanLook(v), [0, 0, 0, 0]); assert.deepEqual(cleanLook([7, 3, 7, 7, 9]), [7, 3, 7, 7]); assert.equal(PARTS.length, 4); // 친구가 이상한 차림을 보내도 괜찮다
@@ -12,7 +12,7 @@ const run = (s, sec, f) => { for (let i = 0; i < sec * 60; i++) { f?.(s, i); s.s
 
 // 함정 20가지: 서로 다르고, 겹치지 않고, 하나하나 들어가면 정말 무슨 일이 생긴다
 assert.equal(TRAPS.length, 20); assert.equal(new Set(TRAPS.map((o) => o.id)).size, 20); assert.equal(new Set(TRAPS.map((o) => o.name)).size, 20);
-for (const [i, o] of TRAPS.entries()) { assert(Math.hypot(o.x, o.z) + o.r <= SEA); for (const q of TRAPS.slice(i + 1)) assert(dist(o, q) > o.r + q.r - 6, o.id + q.id); for (const s of [...SPOTS, ...STARTS]) assert(dist(o, s) > o.r + 5, o.id); }
+for (const [i, o] of TRAPS.entries()) { assert(Math.hypot(o.x, o.z) + o.r <= SEA); for (const q of TRAPS.slice(i + 1)) assert(dist(o, q) > o.r + q.r - 6, o.id + q.id); for (const s of STARTS) assert(dist(o, s) > o.r + 5, o.id); }
 for (const o of TRAPS) {
   const s = duo(), p = s.get('a'); let hurt = 0, slow = 1e9, drift = 0;
   for (let k = 0; k < 12; k++) { // 여러 자리에서 4초씩 있어 본다
@@ -26,7 +26,7 @@ for (const o of TRAPS) {
 { // 바다 위 어디서든 숫자가 깨지지 않는다
   for (let t = 0; t < 60; t += 0.7) for (const o of TRAPS) for (const q of parts(o, t)) assert(Number.isFinite(q.x + q.z + q.r)); }
 
-{ // 얼음은 주워야 생긴다. 낚시 아이템은 낚시로만
+{ // 얼음은 주워야 생긴다. 나머지는 싸움터에서 생기지 않는다
   const s = duo(), p = s.get('a'); assert(p.inv.every((n) => n === 0)); assert(!s.throw(p, ICE, { x: 0, y: 0, z: 0 }));
   const q = s.ice.find((v) => TRAPS.every((o) => dist(o, v) > o.r + 6)); Object.assign(p, { x: q.x, z: q.z }); s.step(); assert.equal(p.inv[ICE], 1); run(s, 1); assert.equal(p.inv[ICE], 1); assert(p.inv.slice(1).every((n) => !n)); }
 
@@ -41,16 +41,6 @@ for (const [i, it] of ITEMS.entries()) {
   if (it.back) { run(s, 3); assert.equal(a.inv[i], 1, '부메랑이 돌아오지 않음'); }
 }
 
-{ // 낚시: 낚시터에서만, 던지고 → 물고 → 때려서 잡는다. 아이템 10가지가 모두 나온다
-  const s = duo(), p = s.get('a'); assert.equal(s.rod(p), 'far'); Object.assign(p, { x: SPOTS[0].x + 9, z: SPOTS[0].z }); const seen = new Set(), kinds = new Set(); let lost = 0, caught = 0;
-  for (let n = 0; n < 150; n++) {
-    s.t = 1; assert.equal(s.rod(p), 'cast'); while (p.fish.st !== 'bite') s.step(); assert.equal(s.rod(p), 'leap'); kinds.add(p.fish.kind);
-    if (n % 10 === 0) { run(s, 9); assert.equal(p.fish, null); assert(s.events.some((e) => e.type === 'escape')); lost++; } // 안 때리면 도망간다
-    else { const hp = p.fish.hp; for (let k = 1; k < hp; k++) { assert.equal(s.rod(p), 'punch'); for (let j = 0; j < 12; j++) s.step(); } assert.equal(s.rod(p), 'catch'); caught++; } // 1초에 5번 때리면 다 잡힌다
-    for (const e of s.events) if (e.type === 'catch') e.got.forEach((g) => seen.add(g)); s.events.length = 0; p.food = 15; p.hp = 20;
-  }
-  assert.equal(seen.size, 10); assert(!seen.has(ICE) && !seen.has(FOOD)); assert.equal(kinds.size, FISH.length); console.log(`낚시 ${caught}마리 잡고 ${lost}마리 놓침`); }
-
 { // 상점 무기: 돈이 있어야 한 번 사고, 산 것만 태어날 때마다 채워진다. 줍기나 낚시로는 안 나온다
   const mem = {}, w = new Wallet({ getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } }); assert(!w.buyArm(ARMS[0])); w.earn(500 + 700); assert(w.buyArm(ARMS[0])); assert(!w.buyArm(ARMS[2])); assert(w.buyArm(ARMS[1])); assert(w.read().coins < 1); assert.deepEqual(w.read().arms, { marble: 1, balloon: 1 }); w.earn(500 * 40); for (let i = 0; i < 40; i++) assert(w.buyArm(ARMS[0])); // 계속 살 수 있다
   assert.deepEqual(w.read().arms, { marble: 41, balloon: 1 }); { const x = JSON.stringify({ arms: ['marble', 'bat'] }), v = new Wallet({ getItem: (k) => (k === 'ppung.save' ? x : null), setItem() {} }); assert.deepEqual(v.read().arms, { marble: 1, bat: 1 }); } // 옛 저장
@@ -59,7 +49,7 @@ for (const [i, it] of ITEMS.entries()) {
 
 { // 허기: 배부르면 하트가 차고, 방귀는 배를 꺼뜨리고, 굶으면 하트가 준다. 어묵을 먹으면 찬다
   const s = duo(), p = s.get('a'); p.hp = 10; run(s, 6); assert(p.hp > 10); p.food = 7; p.ctl = { x: 1, z: 0, boost: true }; run(s, 4); assert(!p.fart && p.food <= 6); p.ctl = { x: 0, z: 0 };
-  p.food = 0; p.hp = 5; Object.assign(p, { x: 100, z: 0, vx: 0, vz: 0 }); run(s, 30); assert.equal(p.hp, 1); assert(!s.eat(p)); p.inv[FOOD] = 1; assert(s.eat(p)); assert.equal(Math.round(p.food), 6); }
+  p.food = 0; p.hp = 5; Object.assign(p, { x: 100, z: 0, vx: 0, vz: 0 }); run(s, 30); assert.equal(p.hp, 1); for (let i = 0; i < LUNCH; i++) assert(s.eat(p)); assert.equal(Math.round(p.food), 6 * LUNCH); p.food = 0; assert(!s.eat(p)); p.inv[FOOD] = 1; s.events = []; assert(s.eat(p) && s.events[0].own); assert.equal(p.inv[FOOD], 0); } // 태어날 때 받은 어묵부터 먹는다
 
 { // 쓰러지면 점수, 다시 태어나고, 방금 맞은 뒤 함정에 쓰러져도 때린 사람 점수
   const s = duo(), a = s.get('a'), b = s.get('b'); b.hp = 1; s.hurt(b, 2, { by: 'a', soft: true }); assert.equal(s.score('a'), 1); run(s, 4); assert.equal(b.hp, 20); b.guard = 0; s.hurt(b, 1, { by: 'a', soft: true }); b.hp = 1; s.hurt(b, 4, { trap: 'mine' }); assert.equal(s.score('a'), 2);
@@ -76,8 +66,8 @@ for (const [i, it] of ITEMS.entries()) {
   }
   assert(B.score('a') >= 1); assert.equal(A.score('a'), B.score('a')); assert(Math.hypot(A.get('b').x - B.get('b').x, A.get('b').z - B.get('b').z) < 1.5); }
 
-// AI끼리 한 판: 끝나고, 서로 쓰러뜨리고, 낚시도 한다
+// AI끼리 한 판: 끝나고, 서로 쓰러뜨린다
 for (const n of [2, 3, 4]) { const s = new Sea(Array.from({ length: n }, (_, i) => ({ id: 'p' + i, char: 'bear', local: true, bot: true })), n), bots = s.players.map((p) => new Bot(p.id)), c = {};
   while (s.mode !== 'over') { bots.forEach((b) => b.think(s, DT)); s.step(); for (const e of s.events) { const k = e.type === 'ko' ? (e.by === 'sea' ? 'ko함정' : 'ko사람') : e.type; c[k] = (c[k] || 0) + 1; } s.events.length = s.out.length = 0; assert(s.players.every((p) => Number.isFinite(p.x + p.z + p.hp))); }
-  console.log(`AI ${n}명 ${s.t.toFixed(0)}초`, s.ranking().map((p) => s.score(p.id)).join(':'), JSON.stringify(c)); assert(c['ko사람'] >= 1 && c.catch >= 1); assert(s.t <= TIME + 1); }
+  console.log(`AI ${n}명 ${s.t.toFixed(0)}초`, s.ranking().map((p) => s.score(p.id)).join(':'), JSON.stringify(c)); assert(c['ko사람'] >= 1); assert(s.t <= TIME + 1); }
 console.log('바다 싸움터 모두 통과');

@@ -1,33 +1,21 @@
 // 바다 싸움터 화면 (three.js). 튜브와 캐릭터는 뿡뿡 튜브 것을 그대로 쓴다.
 import * as THREE from 'three';
-import { character, makeRaft, mesh, box, brick, brickGeo, palm, lam, CHARS } from '../view.js';
+import { character, makeRaft, mesh, box, brick, brickGeo, lam, CHARS } from '../view.js';
 import { TUBES } from '../economy.js';
-import { TRAPS, SPOTS, ITEMS, FISH, ISLE, SEA, SPOT_R, parts, logAngle, dist } from './sea.js';
+import { TRAPS, ITEMS, SEA, parts, logAngle, dist } from './sea.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), cyl = (a, b, h, c, x, y, z, n = 14) => mesh(new THREE.CylinderGeometry(a, b, h, n), lam(c), x, y, z), ball = (r, c, x, y, z) => mesh(new THREE.SphereGeometry(r, 16, 12), lam(c), x, y, z);
-function tex(size, draw, rep = 1) {
+export const V = (x, y, z) => new THREE.Vector3(x, y, z), cyl = (a, b, h, c, x, y, z, n = 14) => mesh(new THREE.CylinderGeometry(a, b, h, n), lam(c), x, y, z), ball = (r, c, x, y, z) => mesh(new THREE.SphereGeometry(r, 16, 12), lam(c), x, y, z);
+export function tex(size, draw, rep = 1) {
   const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const emoji = (s) => tex(128, (g) => { g.font = '100px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 64, 72); });
-const label = (s, bg, w = 512) => { const c = document.createElement('canvas'); c.width = w; c.height = 96; const g = c.getContext('2d'); g.fillStyle = bg; g.beginPath(); g.roundRect(0, 0, w, 96, 26); g.fill(); g.fillStyle = '#fff'; g.font = '56px Jua, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, w / 2, 51); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t })); m.scale.set((w / 96) * 1.5, 1.5, 1); return m; };
-const wave = tex(512, (g, n) => {
+export const label = (s, bg, w = 512) => { const c = document.createElement('canvas'); c.width = w; c.height = 96; const g = c.getContext('2d'); g.fillStyle = bg; g.beginPath(); g.roundRect(0, 0, w, 96, 26); g.fill(); g.fillStyle = '#fff'; g.font = '56px Jua, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, w / 2, 51); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t })); m.scale.set((w / 96) * 1.5, 1.5, 1); return m; };
+export const wave = tex(512, (g, n) => {
   g.fillStyle = '#1487cf'; g.fillRect(0, 0, n, n); g.lineCap = 'round';
   for (let i = 0; i < 46; i++) { const x = Math.random() * n, y = Math.random() * n, l = 20 + Math.random() * 50; g.strokeStyle = i % 3 ? 'rgba(90,190,240,.5)' : 'rgba(255,255,255,.5)'; g.lineWidth = 2 + Math.random() * 3; for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { g.beginPath(); g.moveTo(x + ox, y + oy); g.quadraticCurveTo(x + ox + l / 2, y + oy - 14, x + ox + l, y + oy); g.stroke(); } }
 }, 52);
 
-// 마인크래프트처럼 네모난 거대한 생선. 머리가 +x
-export function bigFish(k) {
-  const F = FISH[k], g = new THREE.Group(), body = new THREE.Color(F.body), belly = new THREE.Color(F.belly);
-  const cube = (w, h, d, c, x, y, z) => { const m = box(w, h, d, 0xffffff, x, y, z); m.material.color.copy(c); g.add(m); return m; };
-  const tall = [0.5, 0.9, 1.4, 1.8, 2, 2, 1.7, 1.2];
-  tall.forEach((h, i) => { for (let j = -2; j < 2; j++) cube(0.6, h / 2, 0.45 + h * 0.3, (j < 0 ? belly : body).clone().multiplyScalar(0.78 + 0.3 * (((i * 7 + j * 5 + 40) * 13) % 10) / 10), i * 0.6 - 2.1, (j + 0.5) * (h / 2), 0); });
-  const fin = body.clone().multiplyScalar(0.6), tail = new THREE.Group(); g.add(tail); tail.position.x = -2.4;
-  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const m = cube(0.5, 0.5, 0.2, fin, -0.25 - i * 0.4, s * (0.3 + i * 0.4), 0); tail.add(m); }
-  for (let i = 0; i < 4; i++) cube(0.6, 0.55, 0.16, fin, i * 0.6 - 0.9, 2.1 - Math.abs(i - 1.5) * 0.15, 0);
-  for (const z of [-1, 1]) { cube(0.42, 0.42, 0.1, new THREE.Color(0xffffff), 1.6, 0.45, z * 0.5); cube(0.24, 0.24, 0.12, new THREE.Color(0x111111), 1.68, 0.45, z * 0.54); cube(0.7, 0.4, 0.12, fin, 0.1, -0.5, z * 0.62).rotation.z = 0.5; }
-  cube(0.3, 0.3, 0.6, fin, 2.4, -0.15, 0); g.userData.tail = tail; return g;
-}
 function shark() { const g = new THREE.Group(), c = 0x6d7f8f; const b = ball(1, c, 0, -0.1, 0); b.scale.set(2.4, 0.8, 0.9); g.add(b); const f = mesh(new THREE.ConeGeometry(0.6, 1.7, 4), lam(c), -0.2, 1.1, 0); f.scale.z = 0.3; f.rotation.z = 0.35; g.add(f); const t = mesh(new THREE.ConeGeometry(0.6, 1.4, 4), lam(c), -2.4, 0.4, 0); t.scale.z = 0.25; g.add(t, box(0.7, 0.3, 1, 0xffffff, 1.7, -0.1, 0)); for (const z of [-0.6, 0.6]) g.add(ball(0.14, 0x111111, 1.5, 0.35, z)); return g; }
 // 함정마다 모양. 움직이는 조각은 parts()의 순서와 같다
 const disc = (r, color, opacity) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.06; return m; };
@@ -67,7 +55,6 @@ export class View {
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(1536, 1536); Object.assign(this.sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 130 }); this.sun.shadow.normalBias = 0.05; S.add(this.sun, this.sun.target);
     const sea = new THREE.Mesh(new THREE.CircleGeometry(420, 64), new THREE.MeshLambertMaterial({ map: wave })); sea.geometry.attributes.uv.needsUpdate = true; sea.rotation.x = -Math.PI / 2; sea.receiveShadow = true; S.add(sea);
     this.traps = TRAPS.map((o) => { const g = trapModel(o); S.add(g); return g; });
-    for (const s of SPOTS) S.add(this.spot(s));
     const buoy = new THREE.InstancedMesh(new THREE.SphereGeometry(1.1, 10, 8), lam(0xff8a1f), 110), M = new THREE.Matrix4(); for (let i = 0; i < 110; i++) { const a = (i / 110) * 6.2832; M.setPosition(Math.cos(a) * (SEA + 2.5), 0.3, Math.sin(a) * (SEA + 2.5)); buoy.setMatrixAt(i, M); } S.add(buoy); buoy.frustumCulled = false;
     this.ice = new THREE.InstancedMesh(brickGeo(1.5, 1, 1.5, 0.75), lam(0xd9f6ff, { emissive: 0x1f5f80 }), 90); this.ice.castShadow = true; this.ice.frustumCulled = false; S.add(this.ice);
     // 위험한 자리를 미리 알려 주는 빨간 동그라미
@@ -78,20 +65,13 @@ export class View {
     addEventListener('resize', () => this.resize()); this.resize();
   }
   resize() { this.r.setSize(innerWidth, innerHeight, false); this.cam.aspect = innerWidth / innerHeight; this.cam.fov = innerWidth < innerHeight ? 76 : 60; this.cam.updateProjectionMatrix(); }
-  spot(s) {
-    const g = new THREE.Group(); g.add(brick(9.2, 0.8, 9.2, 0xe3c987, 0, -0.1, 0), brick(7.2, 0.7, 7.2, 0xf2dca0, 0, 0.6, 0)); const p = palm(); p.position.set(-1.5, 1, 1); g.add(p);
-    for (let i = 0; i < 4; i++) { const a = i * 1.571, d = new THREE.Group(); for (let k = 0; k < 4; k++) d.add(brick(0.9, 0.2, 2.2, k % 2 ? 0xb87538 : 0xc98a4b, 4.2 + k * 0.95, 0.75, 0, 0.75)); d.rotation.y = a; g.add(d); }
-    const ring = new THREE.Mesh(new THREE.RingGeometry(SPOT_R - 0.5, SPOT_R, 64), new THREE.MeshBasicMaterial({ color: 0xfff27a, transparent: true, opacity: 0.8 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; const l = label('🎣 낚시터', '#0f7a4a', 384); l.position.y = 9; g.add(ring, l); g.position.set(s.x, 0, s.z); return g;
-  }
   setPeople(list) {
     for (const p of this.people) this.scene.remove(p.g); for (const [, m] of this.shots) this.scene.remove(m); this.shots.clear();
     this.people = list.map((q, i) => {
       const g = new THREE.Group(), body = new THREE.Group(), raft = makeRaft(TUBES[i % TUBES.length]), man = character(q.char, q.look); raft.scale.setScalar(0.85); man.position.set(-0.1, 0.35, 0); body.add(raft, man);
-      const rod = new THREE.Group(), stick = cyl(0.05, 0.09, 4, 0x8a5a33, 0, 2, 0, 6); rod.add(stick); rod.position.set(0.9, 1.1, 0.7); rod.rotation.z = -0.9; body.add(rod);
-      const bob = new THREE.Group(); bob.add(ball(0.3, 0xe5484d, 0, 0.1, 0), ball(0.24, 0xffffff, 0, 0.32, 0)); const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0, 0, 0), V(0, 0, 0)]), new THREE.LineBasicMaterial({ color: 0x222222 })); line.frustumCulled = false;
       const cube = mesh(new THREE.BoxGeometry(3.4, 3.6, 3.4), lam(0xbdeaff, { transparent: true, opacity: 0.55 }), 0, 1.4, 0); g.add(body, cube);
       const name = label(q.local && !q.bot ? '나' : q.name, CHARS[q.char].css, 256); name.position.y = 4.4; name.visible = !(q.local && !q.bot); g.add(name);
-      const root = new THREE.Group(); root.add(g, bob, line); this.scene.add(root); return { g: root, at: g, body, man, rod, bob, line, cube, fish: null, id: q.id };
+      const root = new THREE.Group(); root.add(g); this.scene.add(root); return { g: root, at: g, body, man, cube, id: q.id };
     });
   }
   puff(x, y, z, vx, vy, vz, color, size, life) { const i = (this.pi = (this.pi + 1) % this.N); this.parts[i] = { x, y, z, vx, vy, vz, size, life, max: life }; this.pm.setColorAt(i, new THREE.Color(color)); this.pm.instanceColor.needsUpdate = true; }
@@ -113,19 +93,6 @@ export class View {
       const u = q.man.userData; u.legs.forEach((l, j) => (l.rotation.z = Math.sin(t * (p.fart ? 30 : 7) + j * 3.1) * (p.fart ? 0.35 : 0.1 + speed * 0.01)));
       if (p.fart && dt) for (let n = 0; n < 2; n++) { const a = Math.atan2(p.vz, p.vx); this.puff(p.x - Math.cos(a) * 2, p.y + 0.7, p.z - Math.sin(a) * 2, -Math.cos(a) * 6 + Math.random() * 3 - 1.5, Math.random() * 2, -Math.sin(a) * 6 + Math.random() * 3 - 1.5, CHARS[p.char].puff, 0.8, 0.6); }
       else if (speed > 4 && Math.random() < dt * 20) this.puff(p.x - p.vx * 0.2, 0.1, p.z - p.vz * 0.2, 0, 1, 0, 0xffffff, 0.5, 0.5);
-      // 낚싯대, 찌, 거대한 생선
-      const f = p.fish; q.rod.visible = !!f || (p === me && !!sea.spotOf(p)); q.bob.visible = q.line.visible = !!f && f.st !== 'fight';
-      if (q.bob.visible) {
-        const dip = f.st === 'bite' ? -0.35 + Math.sin(t * 26) * 0.25 : Math.sin(t * 3) * 0.08; q.bob.position.set(f.x, dip, f.z); if (f.st === 'bite' && Math.random() < dt * 20) this.puff(f.x, 0.2, f.z, Math.random() * 4 - 2, 3, Math.random() * 4 - 2, 0xffffff, 0.4, 0.4);
-        const tip = q.rod.localToWorld(V(0, 4, 0)), a = q.line.geometry.attributes.position; a.setXYZ(0, tip.x, tip.y, tip.z); a.setXYZ(1, f.x, dip + 0.3, f.z); a.needsUpdate = true;
-      }
-      if (f?.st === 'fight') {
-        if (!q.fish || q.fish.userData.kind !== f.kind) { if (q.fish) q.g.remove(q.fish); q.fish = bigFish(f.kind); q.fish.userData.kind = f.kind; q.fish.userData.t = 0; q.g.add(q.fish); }
-        const F = q.fish, k = Math.min(1, (F.userData.t += dt) / 0.45), hit = f.shake || 0; let ax = Math.cos(p.a), az = Math.sin(p.a), x, y, z, s = 1.5;
-        if (p === me) { const d = this.cam.getWorldDirection(V()), h = V(d.x, 0, d.z).normalize(); ax = h.x; az = h.z; const c = this.cam.position.clone().addScaledVector(d, 8.5); x = c.x; y = c.y + 0.2; z = c.z; } else { x = p.x + ax * 5; y = 3.5; z = p.z + az * 5; } // 내 것은 눈앞에 크게
-        F.position.set(x + (Math.random() - 0.5) * hit * 0.5, -3 + (y + 3) * k + Math.sin(k * 3.14) * 2 + Math.sin(t * 5) * 0.25, z + (Math.random() - 0.5) * hit * 0.5);
-        F.rotation.set(0, -Math.atan2(az, ax) - Math.PI / 2 + Math.sin(t * 2.2) * 0.2, 0.35 + Math.sin(t * 7) * 0.12 + hit * 0.25); F.scale.setScalar(s * (1 - hit * 0.08)); F.userData.tail.rotation.y = Math.sin(t * 16) * 0.6;
-      } else if (q.fish) { q.g.remove(q.fish); q.fish = null; }
     });
     // 함정
     let ring = 0;

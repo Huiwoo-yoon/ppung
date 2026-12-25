@@ -6,7 +6,7 @@ const ACC = 14, DRAG = 1.5, BOOST = 1.9, GRAV = 20;
 export const FULL = 20; // 하트 10칸, 허기 10칸 (반 칸이 1)
 
 // ---------- 던지는 것 ----------
-// 0번 얼음은 바다에서 줍고, 1~10번은 낚시로만 얻는다. 11번 어묵은 생선을 잡으면 나오는 먹을 것.
+// 0번 얼음은 바다에서 줍고, 1~10번은 낚시터(fishing/)에서 잡아 가방에 넣어 온다. 11번 어묵은 생선을 잡으면 나오는 먹을 것.
 // 12번부터는 상점에서 산 무기
 export const ITEMS = [
   { icon: '🧊', name: '얼음덩이', desc: '바다에서 주워요', dmg: 2, v: 28, g: 14 },
@@ -23,21 +23,9 @@ export const ITEMS = [
   { icon: '🍢', name: '어묵', desc: '먹으면 배가 불러요', dmg: 1, v: 28, g: 14 },
   ...ARMS,
 ];
-export const ICE = 0, FOOD = 11, MAX_STACK = 16;
+export const ICE = 0, FOOD = 11, MAX_STACK = 16, LUNCH = 2; // LUNCH: 태어날 때마다 받는 어묵
 
-// ---------- 낚시 ----------
-// 찌를 던지고 → 물면 당기고 → 거대한 생선이 튀어 오르면 시간 안에 때려서 잡는다
-export const FISH = [
-  { name: '어린 고등어', hp: 8, time: 6, gifts: 1, food: 1, body: 0x4f7fb0, belly: 0xe6eef5 },
-  { name: '성난 연어', hp: 12, time: 6.5, gifts: 1, food: 2, body: 0xc94a3a, belly: 0x5f8a6a },
-  { name: '얼룩 농어', hp: 15, time: 7, gifts: 2, food: 2, body: 0x6b7a3c, belly: 0xe2d9a8 },
-  { name: '벽돌 돌돔', hp: 20, time: 8, gifts: 2, food: 3, body: 0x9a5a44, belly: 0x5d3329 },
-  { name: '황금 잉어', hp: 24, time: 8.5, gifts: 3, food: 3, body: 0xffc21a, belly: 0xfff2b0 },
-];
-const ODDS = [0.34, 0.28, 0.2, 0.12, 0.06];
-export const SPOT_R = 15, ISLE = 5;
 const polar = (r, deg) => ({ x: r * Math.cos((deg * Math.PI) / 180), z: r * Math.sin((deg * Math.PI) / 180) });
-export const SPOTS = [45, 135, 225, 315].map((d) => polar(62, d));
 export const STARTS = [0, 180, 90, 270].map((d) => polar(100, d));
 
 // ---------- 함정 20가지 ----------
@@ -97,21 +85,22 @@ export function aim(from, to, v, g) {
 }
 
 export class Sea {
-  // list: [{id, char, name, local, bot}]
+  // list: [{id, char, name, local, bot, arms, bag}]. bag은 낚시 가방 (번호마다 개수)
   constructor(list, seed = 1) {
     this.t = 0; this.mode = 'count'; this.wait = 3; this.events = []; this.out = []; this.shots = []; this.nextShot = 0; this.seed = seed;
-    this.players = list.map((p, i) => ({ ...p, home: STARTS[i], inv: ITEMS.map(() => 0), sel: 0, deaths: {}, ctl: { x: 0, z: 0, boost: false }, a: 0, p: -0.12, vy: 0, y: 0 }));
+    this.players = list.map((p, i) => ({ ...p, home: STARTS[i], inv: ITEMS.map((_, i) => Math.min(MAX_STACK, p.bag?.[i] || 0)), sel: 0, deaths: {}, ctl: { x: 0, z: 0, boost: false }, a: 0, p: -0.12, vy: 0, y: 0 }));
     for (const p of this.players) this.spawn(p);
-    this.ice = Array.from({ length: 90 }, (_, i) => { let q, k = 0; do q = polar(12 + 130 * Math.sqrt(hash(seed + i * 3 + k * 991)), 360 * hash(seed + i * 7 + 1 + k++ * 773)); while (SPOTS.some((s) => dist(s, q) < ISLE + 2) || TRAPS.some((o) => o.solid && dist(o, q) < o.solid + 2)); return { ...q, back: 0 }; });
+    this.ice = Array.from({ length: 90 }, (_, i) => { let q, k = 0; do q = polar(12 + 130 * Math.sqrt(hash(seed + i * 3 + k * 991)), 360 * hash(seed + i * 7 + 1 + k++ * 773)); while (TRAPS.some((o) => o.solid && dist(o, q) < o.solid + 2)); return { ...q, back: 0 }; });
     this.gone = {}; // 터진 기뢰, 닫힌 조개가 돌아오는 시각
   }
   emit(type, d) { this.events.push({ type, ...d }); }
   get(id) { return this.players.find((p) => p.id === id); }
   score(id) { return this.players.reduce((s, p) => s + (p.deaths[id] || 0), 0); }
   spawn(p) {
-    Object.assign(p, { x: p.home.x, z: p.home.z, vx: 0, vz: 0, y: 0, vy: 0, hp: FULL, food: FULL, dead: 0, guard: 2.5, safe: 0, stun: 0, slow: 0, slip: 0, ink: 0, pinch: 0, pinchT: 0, cold: 0, frozen: 0, regen: 0, tick: 0, cool: 0, fish: null, by: null, byT: 0, fart: false, zone: null });
+    Object.assign(p, { x: p.home.x, z: p.home.z, vx: 0, vz: 0, y: 0, vy: 0, hp: FULL, food: FULL, dead: 0, guard: 2.5, safe: 0, stun: 0, slow: 0, slip: 0, ink: 0, pinch: 0, pinchT: 0, cold: 0, frozen: 0, regen: 0, tick: 0, cool: 0, lunch: LUNCH, by: null, byT: 0, fart: false, zone: null });
     p.a = Math.atan2(-p.home.z, -p.home.x);
     ITEMS.forEach((t, i) => { if (t.id) p.inv[i] = t.n * (p.arms?.[t.id] || 0); }); // 산 무기는 태어날 때마다 채운다
+    if (p.bot) for (let k = 0; k < 3; k++) p.inv[1 + Math.floor(Math.random() * 10)]++; // AI는 낚시한 셈 치고 세 개씩
   }
 
   step(dt = DT) {
@@ -135,7 +124,7 @@ export class Sea {
     for (const k of ['guard', 'safe', 'stun', 'slow', 'slip', 'ink', 'frozen', 'cool', 'byT']) p[k] = Math.max(0, p[k] - dt);
     if (p.pinch > 0 && (p.pinchT -= dt) <= 0) { p.pinch--; p.pinchT = 1; this.hurt(p, 1, { by: p.pinchBy, soft: true }); if (p.dead) return; }
     this.hunger(p, dt);
-    const fighting = p.fish?.st === 'fight', still = p.stun > 0 || p.frozen > 0 || fighting, z = (p.zone = this.zoneOf(p));
+    const still = p.stun > 0 || p.frozen > 0, z = (p.zone = this.zoneOf(p));
     const c = p.ctl, len = Math.max(1, Math.hypot(c.x, c.z)), moving = Math.hypot(c.x, c.z) > 0.1;
     p.fart = !still && c.boost && moving && p.food > 6;
     if (p.fart) p.food = Math.max(0, p.food - dt / 2.4);
@@ -145,14 +134,11 @@ export class Sea {
     if (z === 'oil' || p.slip > 0) { acc *= 0.25; drag = 0.12; }
     if (p.y > 0) acc *= 0.3;
     p.vx += ((c.x / len) * acc - p.vx * drag) * dt; p.vz += ((c.z / len) * acc - p.vz * drag) * dt;
-    if (fighting) { p.vx *= 1 - 4 * dt; p.vz *= 1 - 4 * dt; }
     p.x += p.vx * dt; p.z += p.vz * dt;
     if (p.y > 0 || p.vy > 0) { p.vy -= GRAV * dt; p.y += p.vy * dt; if (p.y <= 0) { p.y = p.vy = 0; this.emit('splash', { x: p.x, z: p.z, big: true }); } }
     const far = Math.hypot(p.x, p.z); if (far > SEA) { p.x *= SEA / far; p.z *= SEA / far; const vn = (p.vx * p.x + p.vz * p.z) / SEA; if (vn > 0) { p.vx -= (p.x / SEA) * vn * 1.5; p.vz -= (p.z / SEA) * vn * 1.5; } }
-    for (const s of SPOTS) this.solid(p, s, ISLE);
     for (const o of this.players) if (o !== p && !o.dead) this.solid(p, o, RIDE);
-    if (p.y < 1.2) this.traps(p, dt); 
-    if (!p.dead) this.fishing(p, dt);
+    if (p.y < 1.2) this.traps(p, dt);
   }
   solid(p, o, r) {
     const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz) || 0.01, min = r + RIDE; if (d >= min || p.y > 3) return false;
@@ -166,22 +152,22 @@ export class Sea {
     else p.regen = 0;
   }
   eat(p) {
-    if (p.dead || this.mode !== 'run' || !p.inv[FOOD] || p.food > FULL - 1) return false;
-    p.inv[FOOD]--; p.food = Math.min(FULL, p.food + 6); this.emit('eat', { id: p.id }); return true;
+    if (p.dead || this.mode !== 'run' || !(p.lunch || p.inv[FOOD]) || p.food > FULL - 1) return false;
+    const own = !p.lunch; if (own) p.inv[FOOD]--; else p.lunch--; // own: 가방에서 꺼내 먹었다
+    p.food = Math.min(FULL, p.food + 6); this.emit('eat', { id: p.id, own }); return true;
   }
   hurt(p, dmg, o = {}) {
     if (p.dead || p.guard > 0 || this.mode !== 'run') return false;
     if (o.trap) { if (p.safe > 0) return false; p.safe = 0.9; }
     p.hp -= dmg; if (o.by && o.by !== p.id) { p.by = o.by; p.byT = 7; }
     if (!o.soft) {
-      if (p.fish) this.lose(p);
       if (o.knock) { const d = Math.hypot(o.dx, o.dz) || 1; p.vx = (o.dx / d) * o.knock; p.vz = (o.dz / d) * o.knock; }
       if (o.vy) { p.vy = o.vy; p.y = Math.max(p.y, 0.01); }
       if (o.stun) p.stun = Math.max(p.stun, o.stun);
     }
     this.emit('hurt', { id: p.id, dmg, soft: o.soft, trap: o.trap });
     if (p.hp <= 0) { // 함정에 쓰러져도 방금 때린 사람이 있으면 그 사람 점수
-      const by = p.byT > 0 ? p.by : 'sea'; p.hp = 0; p.dead = 3.5; p.fish = null; p.deaths[by] = (p.deaths[by] || 0) + 1; this.emit('ko', { id: p.id, by, trap: o.trap });
+      const by = p.byT > 0 ? p.by : 'sea'; p.hp = 0; p.dead = 3.5; p.deaths[by] = (p.deaths[by] || 0) + 1; this.emit('ko', { id: p.id, by, trap: o.trap });
     }
     return true;
   }
@@ -214,8 +200,8 @@ export class Sea {
   // ---------- 던지기 ----------
   // to: 겨눈 곳 {x,y,z}
   throw(p, i, to) {
-    const it = ITEMS[i]; if (this.mode !== 'run' || p.dead || p.cool > 0 || p.stun > 0 || p.frozen > 0 || p.fish?.st === 'fight' || !p.inv[i]) return false;
-    p.inv[i]--; p.cool = 0.38; p.guard = 0; if (p.fish) p.fish = null;
+    const it = ITEMS[i]; if (this.mode !== 'run' || p.dead || p.cool > 0 || p.stun > 0 || p.frozen > 0 || !p.inv[i]) return false;
+    p.inv[i]--; p.cool = 0.38; p.guard = 0;
     const from = it.sky ? { x: to.x, y: 30, z: to.z } : { x: p.x, y: p.y + 1.8, z: p.z }, v = it.sky ? { x: 0, y: -it.v, z: 0 } : aim(from, to, it.v, it.g), n = it.fan || 1;
     for (let k = 0; k < n; k++) {
       const a = (k - (n - 1) / 2) * 0.13, m = { k: 'shot', n: `${p.id}:${this.nextShot++}`, i, by: p.id, x: from.x, y: from.y, z: from.z, vx: v.x * Math.cos(a) - v.z * Math.sin(a), vy: v.y, vz: v.x * Math.sin(a) + v.z * Math.cos(a) };
@@ -233,7 +219,7 @@ export class Sea {
       }
       if (it.back) {
         s.y = Math.max(1, s.y);
-        if (s.t > 0.95 && own) { s.home = true; const d = Math.hypot(own.x - s.x, own.z - s.z) || 1; s.vx = (own.x - s.x) / d * it.v; s.vz = (own.z - s.z) / d * it.v; s.vy = (own.y + 1.2 - s.y) * 3; if (d < 2) { s.end = true; if (own.local && !own.dead) { own.inv[s.i] = it.id ? own.inv[s.i] + 1 : Math.min(MAX_STACK, own.inv[s.i] + 1); this.emit('pick', { id: own.id }); } } }
+        if (s.t > 0.95 && own) { s.home = true; const d = Math.hypot(own.x - s.x, own.z - s.z) || 1; s.vx = (own.x - s.x) / d * it.v; s.vz = (own.z - s.z) / d * it.v; s.vy = (own.y + 1.2 - s.y) * 3; if (d < 2) { s.end = true; if (own.local && !own.dead) { own.inv[s.i] = it.id ? own.inv[s.i] + 1 : Math.min(MAX_STACK, own.inv[s.i] + 1); this.emit('pick', { id: own.id, i: s.i }); } } }
         if (s.t > 6) s.end = true;
       }
       s.vy -= it.g * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
@@ -242,7 +228,6 @@ export class Sea {
         if (Math.hypot(p.x - s.x, p.z - s.z) < 1.9 && s.y > p.y - 0.6 && s.y < p.y + 3) { s.hit[key] = 1; this.struck(p, s, it); if (!it.back) s.end = true; this.out.push({ k: 'hit', n: s.n, id: p.id }); this.landed(s, it, p.id); }
       }
       if (s.y < 0 && !s.end) { s.end = true; this.landed(s, it); }
-      for (const c of SPOTS) if (dist(c, s) < 2.5 && s.y < 4 && !it.back) s.end = true;
     }
     this.shots = this.shots.filter((s) => !s.end);
   }
@@ -259,47 +244,12 @@ export class Sea {
     if (it.ink) p.ink = it.ink; if (it.slow) p.slow = it.slow; if (it.slip) p.slip = it.slip; if (it.freeze) p.frozen = it.freeze; if (it.hungry) p.food = Math.max(0, p.food - it.hungry); if (it.pinch) { p.pinch = it.pinch; p.pinchT = 1; p.pinchBy = s.by; }
   }
 
-  // ---------- 낚시 ----------
-  spotOf(p) { return SPOTS.find((s) => dist(s, p) < SPOT_R); }
-  // 왼쪽 클릭 하나로 던지고, 당기고, 때린다. 한 일을 돌려준다
-  rod(p) {
-    if (this.mode !== 'run' || p.dead || p.stun > 0 || p.frozen > 0) return null;
-    const f = p.fish;
-    if (!f) {
-      if (!this.spotOf(p)) return 'far';
-      const q = { x: p.x + Math.cos(p.a) * 7, z: p.z + Math.sin(p.a) * 7 }; p.fish = { st: 'wait', t: 1.6 + Math.random() * 2.6, ...q }; this.emit('cast', { id: p.id, ...q }); return 'cast';
-    }
-    if (f.st === 'wait') { p.fish = null; this.emit('reel', { id: p.id }); return 'reel'; }
-    if (f.st === 'bite') {
-      let r = Math.random(), k = 0; while (r > ODDS[k] && k < ODDS.length - 1) r -= ODDS[k++];
-      Object.assign(f, { st: 'fight', kind: k, hp: FISH[k].hp, t: FISH[k].time, shake: 0 }); this.emit('leap', { id: p.id, kind: k, x: f.x, z: f.z }); return 'leap';
-    }
-    f.hp--; f.shake = 1; this.emit('punch', { id: p.id });
-    if (f.hp <= 0) {
-      const F = FISH[f.kind], got = []; p.fish = null;
-      for (let i = 0; i < F.gifts; i++) { const g = 1 + Math.floor(Math.random() * 10); got.push(g); p.inv[g] = Math.min(MAX_STACK, p.inv[g] + 1); }
-      p.inv[FOOD] = Math.min(MAX_STACK, p.inv[FOOD] + F.food); this.emit('catch', { id: p.id, kind: f.kind, got, food: F.food }); return 'catch';
-    }
-    return 'punch';
-  }
-  fishing(p, dt) {
-    const f = p.fish; if (!f) return;
-    f.t -= dt; f.shake = Math.max(0, (f.shake || 0) - dt * 5);
-    if (f.st !== 'fight' && dist(p, f) > 16) { p.fish = null; this.emit('reel', { id: p.id }); return; }
-    if (f.t > 0) return;
-    if (f.st === 'wait') { f.st = 'bite'; f.t = 1.8; this.emit('bite', { id: p.id, x: f.x, z: f.z }); }
-    else if (f.st === 'bite') { f.st = 'wait'; f.t = 1 + Math.random() * 2; }
-    else this.lose(p);
-  }
-  lose(p) { const on = p.fish.st === 'fight'; p.fish = null; if (on) this.emit('escape', { id: p.id }); }
-
   // ---------- 온라인 ----------
-  state(p) { const f = (v) => Math.round(v * 100) / 100; return { k: 'p', id: p.id, x: f(p.x), y: f(p.y), z: f(p.z), vx: f(p.vx), vz: f(p.vz), a: f(p.a), hp: p.hp, dead: p.dead > 0 ? 1 : 0, g: p.guard > 0 ? 1 : 0, b: p.fart ? 1 : 0, zz: p.stun > 0 ? 1 : p.frozen > 0 ? 2 : 0, f: p.fish ? [p.fish.st, f(p.fish.x), f(p.fish.z), p.fish.kind ?? 0] : 0, d: p.deaths, s: p.sel }; }
+  state(p) { const f = (v) => Math.round(v * 100) / 100; return { k: 'p', id: p.id, x: f(p.x), y: f(p.y), z: f(p.z), vx: f(p.vx), vz: f(p.vz), a: f(p.a), hp: p.hp, dead: p.dead > 0 ? 1 : 0, g: p.guard > 0 ? 1 : 0, b: p.fart ? 1 : 0, zz: p.stun > 0 ? 1 : p.frozen > 0 ? 2 : 0, d: p.deaths, s: p.sel }; }
   recv(m) {
     if (m.k === 'p') {
       const p = this.get(m.id); if (!p || p.local || ![m.x, m.y, m.z, m.vx, m.vz, m.a].every(Number.isFinite)) return;
       const was = p.dead; Object.assign(p, { tx: m.x, tz: m.z, y: m.y, vx: m.vx, vz: m.vz, ta: m.a, hp: m.hp, dead: m.dead, guard: m.g, fart: !!m.b, stun: m.zz === 1 ? 1 : 0, frozen: m.zz === 2 ? 1 : 0, sel: m.s });
-      p.fish = Array.isArray(m.f) && FISH[m.f[3]] ? { st: m.f[0], x: +m.f[1], z: +m.f[2], kind: m.f[3] } : null;
       const before = p.deaths, total = (d) => Object.values(d).reduce((a, b) => a + b, 0); if (m.d && typeof m.d === 'object') p.deaths = m.d;
       if (total(p.deaths) > total(before)) this.emit('ko', { id: p.id, by: Object.keys(p.deaths).find((k) => p.deaths[k] > (before[k] || 0)) });
       if (was && !m.dead) { p.x = m.x; p.z = m.z; }

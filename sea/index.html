@@ -21,19 +21,15 @@
   <canvas id="mini" width="360" height="360" aria-label="바다 지도"></canvas>
   <div id="ranks"></div>
   <div id="aim"></div>
-  <div id="fight" hidden>
-    <b>타이머</b><div class="line time"><i id="fTime"></i></div>
-    <b id="fName"></b><div class="line hp"><i id="fHp"></i></div>
-  </div>
   <div id="cue"></div>
-  <div id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>스페이스</kbd> 방귀 · <kbd>오른쪽 클릭</kbd> 던지기<br><kbd>왼쪽 클릭</kbd> 낚시 · <kbd>E</kbd> 어묵 먹기 · <kbd>휠</kbd> 고르기 · <kbd>Esc</kbd> 마우스 보이기</div>
+  <div id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>스페이스</kbd> 방귀 · <kbd>오른쪽 클릭</kbd> 던지기<br><kbd>E</kbd> 어묵 먹기 · <kbd>휠</kbd> 고르기 · <kbd>Esc</kbd> 마우스 보이기</div>
   <div id="bottom">
     <div id="vitals"><div id="hearts" role="img"></div><div id="food" role="img"></div></div>
     <div id="arms" class="bag"></div>
     <div id="bag" class="bag"></div>
   </div>
   <div id="stick" hidden><i></i></div>
-  <div id="touch"><button data-k="throw">던지기</button><button data-k="fart">뿡!</button><button data-k="rod">🎣</button><button data-k="eat">🍢</button></div>
+  <div id="touch"><button data-k="throw">던지기</button><button data-k="fart">뿡!</button><button data-k="eat">🍢</button></div>
 </div>
 <div id="big"></div>
 <div id="toast" role="status"></div>
@@ -42,7 +38,7 @@
   <section class="card">
     <a id="back" href="../">← 뿡뿡 튜브</a>
     <h1>바다 싸움터</h1>
-    <p>얼음을 줍고 낚시로 무기를 얻어 던져요.<br>먼저 5번 쓰러뜨리면 이겨요!</p>
+    <p>얼음을 줍고, 낚시터에서 잡은 무기를 던져요.<br>먼저 5번 쓰러뜨리면 이겨요!</p>
     <div id="chars"></div>
     <div id="home">
       <button id="dressUp">👕 꾸미기 <small>모자, 안경, 옷 색</small></button>
@@ -51,6 +47,7 @@
       <button class="go alt" id="host">친구와 싸우기 <small>온라인 2~4인</small></button>
       <form id="joinForm"><input id="code" maxlength="5" placeholder="방 코드" aria-label="방 코드" autocomplete="off" autocapitalize="characters"><button>들어가기</button></form>
       <a id="toShop" href="../#shop">🛒 상점에서 무기 사기 <span class="purse"></span></a>
+      <a id="toFish" href="../fishing/">🎣 낚시터에서 무기 낚기</a>
       <button style="margin-top:8px" class="bankBtn">💱 환전</button>
       <details id="help"><summary>아이템과 함정 보기</summary><h2>던지는 것</h2><ul id="itemList"></ul><h2>함정 20가지</h2><ul id="trapList"></ul></details>
     </div>

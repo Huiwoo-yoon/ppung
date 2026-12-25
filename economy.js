@@ -32,7 +32,7 @@ export const GEMS = [
   { id: 'nugget', name: '금 조각', from: '돈', need: 10 }, { id: 'ingot', name: '금 주괴', from: '금 조각', need: 9 }, { id: 'block', name: '금 블록', from: '금 주괴', need: 10 },
   { id: 'dia', name: '다이아몬드', from: '금 블록', need: 10 }, { id: 'diablock', name: '다이아몬드 블록', from: '다이아몬드', need: 10 },
 ];
-export const REBIRTH = 900000; // 환생에 드는 다이아몬드 블록
+export const REBIRTH = 1000; // 환생에 드는 다이아몬드 블록
 const CHEAPER = 0.8; // 환생할 때마다 상점 값이 이만큼으로 (20%씩 싸진다)
 export const cut = (price, rebirth) => Math.max(1, Math.round(price * CHEAPER ** rebirth));
 export const saleOf = (rebirth) => Math.floor((1 - CHEAPER ** rebirth) * 1000 + 1e-6) / 10; // 지금 몇 % 싼지
@@ -73,6 +73,9 @@ export class Wallet {
   buyPotion() { return this.pay(POTION, (d) => { d.potions++; }); }
   usePotion() { return this.change((d) => { if (!d.potions) return false; d.potions--; }); }
   buyArm(a) { return this.pay(a.price, (d) => { d.arms[a.id] = (d.arms[a.id] || 0) + 1; }); }
+  // 낚시 가방: 낚시터에서 잡아 바다 싸움터에서 쓰는 것. 번호는 sea.js ITEMS의 1~11, 하나에 99개까지
+  bag() { let b = []; try { b = JSON.parse(this.storage.getItem('ppung.bag')) || []; } catch { /* 위와 같음 */ } return Array.from({ length: 12 }, (_, i) => (i ? Math.min(99, Math.floor(num(b[i]))) : 0)); }
+  addBag(i, n) { const b = this.bag(); b[i] = Math.max(0, Math.min(99, b[i] + n)); this.storage.setItem('ppung.bag', JSON.stringify(b)); }
   buyAlba(i) { return this.pay(albaCost(i, this.read().alba[i]), (d) => { d.alba[i]++; }); }
   // i번째 것을 많아야 most개 만든다
   exchange(i, most = Infinity) {
@@ -85,7 +88,8 @@ export class Wallet {
   exchangeAll() { return GEMS.map((_, i) => this.exchange(i)).some(Boolean); }
   // 가진 것을 전부 다시 돈으로
   cashOut() { return this.change((d) => { let v = 1, sum = 0; GEMS.forEach((g, i) => { v *= g.need; sum += d.gems[i] * v; d.gems[i] = 0; }); if (!sum) return false; d.coins += sum; }); }
-  reborn() { return this.change((d) => { if (d.gems[4] < REBIRTH) return false; d.gems[4] -= REBIRTH; d.rebirth++; }); }
+  // 환생하면 가진 돈은 모두 없어진다
+  reborn() { return this.change((d) => { if (d.gems[4] < REBIRTH) return false; d.gems[4] -= REBIRTH; d.rebirth++; d.coins = 0; }); }
   // 이미 가진 튜브면 갈아타고, 아니면 산다
   pickTube(id) {
     if (this.read().owned.includes(id)) return this.change((d) => { d.tube = id; });
