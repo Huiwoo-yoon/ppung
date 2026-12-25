@@ -12,10 +12,10 @@ export const betterTube = (a, b) => (tubeOf(a).grip >= tubeOf(b).grip ? tubeOf(a
 export const POTION = 500;
 // 알바 업그레이드 4가지. 단계 제한이 없고, 살 때마다 값이 rate배가 된다.
 export const ALBA = [
-  { icon: '🧑‍🌾', name: '알바생 늘리기', desc: '고구마를 파는 알바생 +1명', price: 300, rate: 1.6 },
-  { icon: '💵', name: '시급 올리기', desc: '한 명이 버는 돈 +1', price: 200, rate: 1.5 },
-  { icon: '⚡', name: '빠른 손', desc: '일하는 속도 +20%', price: 400, rate: 1.55 },
-  { icon: '😊', name: '손님 팁', desc: '손님이 주는 팁 +25%', price: 500, rate: 1.55 },
+  { icon: '🧑‍🌾', name: '알바생 늘리기', desc: '고구마를 파는 알바생 +1명', price: 270, rate: 1.6 },
+  { icon: '💵', name: '시급 올리기', desc: '한 명이 버는 돈 +1', price: 180, rate: 1.5 },
+  { icon: '⚡', name: '빠른 손', desc: '일하는 속도 +20%', price: 360, rate: 1.55 },
+  { icon: '😊', name: '손님 팁', desc: '손님이 주는 팁 +25%', price: 450, rate: 1.55 },
 ];
 const AWAY = 3600; // 게임을 꺼 둔 동안은 최대 1시간어치만
 
@@ -34,7 +34,7 @@ export class Wallet {
     return {
       coins: num(d.coins), potions: Math.floor(num(d.potions)), last: num(d.last) || this.now(),
       owned: ['donut', ...(Array.isArray(d.owned) ? d.owned : []).filter((id) => id !== 'donut' && tubeOf(id).id === id)],
-      tube: tubeOf(d.tube).id, alba: ALBA.map((_, i) => Math.floor(num(d.alba?.[i]))),
+      tube: tubeOf(d.tube).id, arms: (Array.isArray(d.arms) ? d.arms : []).filter((id) => typeof id === 'string'), alba: ALBA.map((_, i) => Math.floor(num(d.alba?.[i]))),
     };
   }
   // 알바가 번 돈을 먼저 더하고 나서 바꾼다. fn이 false를 돌려주면 산 것이 없다는 뜻.
@@ -50,6 +50,7 @@ export class Wallet {
   pay(price, fn) { return this.change((d) => { if (d.coins < price) return false; d.coins -= price; fn(d); }); }
   buyPotion() { return this.pay(POTION, (d) => { d.potions++; }); }
   usePotion() { return this.change((d) => { if (!d.potions) return false; d.potions--; }); }
+  buyArm(a) { return !this.read().arms.includes(a.id) && this.pay(a.price, (d) => { d.arms.push(a.id); }); }
   buyAlba(i) { return this.pay(albaCost(i, this.read().alba[i]), (d) => { d.alba[i]++; }); }
   // 이미 가진 튜브면 갈아타고, 아니면 산다
   pickTube(id) {
@@ -63,5 +64,5 @@ export function won(v) {
   if (v < 10000) return Math.floor(v).toLocaleString('ko-KR');
   const u = Math.floor(Math.log10(v) / 4 + 1e-9);
   if (u >= UNITS.length) return v.toExponential(2);
-  return (Math.floor((v / 10000 ** u) * 100) / 100).toLocaleString('ko-KR') + UNITS[u];
+  return (Math.floor((v / 10000 ** u) * 100 + 1e-9) / 100).toLocaleString('ko-KR') + UNITS[u];
 }

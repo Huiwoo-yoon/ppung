@@ -28,7 +28,8 @@
   <div id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>스페이스</kbd> 방귀 · <kbd>오른쪽 클릭</kbd> 던지기<br><kbd>왼쪽 클릭</kbd> 낚시 · <kbd>E</kbd> 어묵 먹기 · <kbd>휠</kbd> 고르기 · <kbd>Esc</kbd> 마우스 보이기</div>
   <div id="bottom">
     <div id="vitals"><div id="hearts" role="img"></div><div id="food" role="img"></div></div>
-    <div id="bag"></div>
+    <div id="arms" class="bag"></div>
+    <div id="bag" class="bag"></div>
   </div>
   <div id="stick" hidden><i></i></div>
   <div id="touch"><button data-k="throw">던지기</button><button data-k="fart">뿡!</button><button data-k="rod">🎣</button><button data-k="eat">🍢</button></div>
@@ -47,6 +48,7 @@
       <button class="go" id="solo">AI와 싸우기</button>
       <button class="go alt" id="host">친구와 싸우기 <small>온라인 2~4인</small></button>
       <form id="joinForm"><input id="code" maxlength="5" placeholder="방 코드" aria-label="방 코드" autocomplete="off" autocapitalize="characters"><button>들어가기</button></form>
+      <a id="toShop" href="../#shop">🛒 상점에서 무기 사기 <span class="purse"></span></a>
       <details id="help"><summary>아이템과 함정 보기</summary><h2>던지는 것</h2><ul id="itemList"></ul><h2>함정 20가지</h2><ul id="trapList"></ul></details>
     </div>
     <div id="wait" hidden>
@@ -58,7 +60,7 @@
       <button id="cancel">취소</button>
     </div>
     <p id="err" role="alert"></p>
-    <footer><span class="purse"></span><button id="mute"></button></footer>
+    <footer><span></span><button id="mute"></button></footer>
   </section>
 </main>
 

@@ -241,7 +241,7 @@ await document.fonts.load('40px Jua', '결승!0123456789. ' + courses.flatMap((c
 view = new View($('c'));
 const farm = new Farm($('farm'));
 const showMoney = initShop(wallet, () => view.setTube(tubeOf(wallet.read().tube)), farm);
-menu();
+menu(); if (location.hash === '#shop') $('openShop').click();
 const invited = new URLSearchParams(location.search).get('room');
 if (invited) $('code').value = invited.toUpperCase().slice(0, 5);
 requestAnimationFrame(frame);

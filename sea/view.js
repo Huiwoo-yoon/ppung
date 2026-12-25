@@ -1,6 +1,6 @@
 // 바다 싸움터 화면 (three.js). 튜브와 캐릭터는 뿡뿡 튜브 것을 그대로 쓴다.
 import * as THREE from 'three';
-import { character, makeRaft, mesh, box, lam, CHARS } from '../view.js';
+import { character, makeRaft, mesh, box, brick, brickGeo, palm, lam, CHARS } from '../view.js';
 import { TUBES } from '../economy.js';
 import { TRAPS, SPOTS, ITEMS, FISH, ISLE, SEA, SPOT_R, parts, logAngle, dist } from './sea.js';
 
@@ -29,7 +29,6 @@ export function bigFish(k) {
   cube(0.3, 0.3, 0.6, fin, 2.4, -0.15, 0); g.userData.tail = tail; return g;
 }
 function shark() { const g = new THREE.Group(), c = 0x6d7f8f; const b = ball(1, c, 0, -0.1, 0); b.scale.set(2.4, 0.8, 0.9); g.add(b); const f = mesh(new THREE.ConeGeometry(0.6, 1.7, 4), lam(c), -0.2, 1.1, 0); f.scale.z = 0.3; f.rotation.z = 0.35; g.add(f); const t = mesh(new THREE.ConeGeometry(0.6, 1.4, 4), lam(c), -2.4, 0.4, 0); t.scale.z = 0.25; g.add(t, box(0.7, 0.3, 1, 0xffffff, 1.7, -0.1, 0)); for (const z of [-0.6, 0.6]) g.add(ball(0.14, 0x111111, 1.5, 0.35, z)); return g; }
-function palm() { const g = new THREE.Group(); let x = 0; for (let i = 0; i < 5; i++) { x += i * 0.09; g.add(box(0.5, 1.1, 0.5, 0x9a6234, x, 0.5 + i, 0)); } for (let i = 0; i < 6; i++) { const l = box(2.6, 0.16, 0.8, i % 2 ? 0x3fae3f : 0x54c552, 1.2, 0, 0), h = new THREE.Group(); l.rotation.z = -0.35; h.position.set(x, 5.2, 0); h.rotation.y = (i / 6) * 6.28; h.add(l); g.add(h); } return g; }
 // 함정마다 모양. 움직이는 조각은 parts()의 순서와 같다
 const disc = (r, color, opacity) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.06; return m; };
 function trapModel(o) {
@@ -43,13 +42,13 @@ function trapModel(o) {
     case 'geyser': add(() => group(cyl(1.2, 1.9, 9, 0xdff5ff, 0, 4.5, 0), ball(2.2, 0xffffff, 0, 9, 0)), 5); break;
     case 'urchin': add(() => { const q = group(ball(0.85, 0x3a2350, 0, 0.3, 0)), geo = new THREE.ConeGeometry(0.14, 1.1, 5), m = lam(0x7b4fa8); for (let i = 0; i < 20; i++) { const y = 1 - (i + 0.5) / 12, r = Math.sqrt(Math.max(0, 1 - y * y)), d = V(Math.cos(i * 2.4) * r, y, Math.sin(i * 2.4) * r), s = mesh(geo, m); s.position.copy(d).multiplyScalar(1.15); s.position.y += 0.3; s.quaternion.setFromUnitVectors(V(0, 1, 0), d); q.add(s); } return q; }, 8); break;
     case 'storm': for (const [x, z, r] of [[0, 0, 4], [4, 1, 3], [-4, -1, 3.2], [1, 4, 3], [-1, -4, 3]]) { const b = ball(r, 0x4a5260, x, 15, z); b.scale.y = 0.5; g.add(b); } add(() => { const q = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0xfff27a }); for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.8, 0.5), m); b.position.set(i % 2 ? 0.7 : -0.7, 1.2 + i * 2.4, 0); b.rotation.z = i % 2 ? 0.55 : -0.55; q.add(b); } return q; }, 4); break;
-    case 'berg': add((i) => group(mesh(new THREE.DodecahedronGeometry(3.2), lam(0xe6f7ff, { flatShading: true }), 0, 0.8, 0), mesh(new THREE.ConeGeometry(2, 4.5, 6), lam(0xbfe6fa, { flatShading: true }), i ? 0.6 : -0.6, 4, 0)), 2); break;
+    case 'berg': add((i) => group(brick(5, 2.2, 5, 0xe6f7ff, 0, 0.6, 0), brick(3.6, 2, 3.8, 0xcdeefc, i ? 0.4 : -0.4, 2.7, 0), brick(2, 1.8, 2, 0xe6f7ff, i ? 0.8 : -0.8, 4.6, 0)), 2); break;
     case 'tentacle': add(() => { const q = new THREE.Group(); let y = 0; for (let i = 0; i < 7; i++) { q.add(ball(1.05 - i * 0.12, i % 2 ? 0xc0447a : 0xd85a92, 0, y, 0)); y += 1.05; } return q; }, 5); break;
     case 'weed': g.add(disc(o.r, 0x1f6b3a, 0.55)); spots(34, (i) => { const q = box(0.3, 1.2 + (i % 3) * 0.5, 0.3, i % 2 ? 0x2f9e55 : 0x1d7a40, 0, 0.5, 0); q.rotation.z = Math.sin(i) * 0.3; return q; }); break;
     case 'oil': g.add(disc(o.r, 0x14101c, 0.85)); spots(9, (i) => { const d = disc(1.6, [0x5a3f8a, 0x2f6f8f, 0x8a4f6a][i % 3], 0.55); d.position.y = 0.09; return d; }); g.add((() => { const b = cyl(0.8, 0.8, 2, 0xe5484d, 2, 0.5, 1); b.rotation.z = 1.3; return b; })()); break;
-    case 'pirate': { g.add(box(8, 2, 3.6, 0x6b4226, 0, 0.9, 0), box(2, 1.6, 3.4, 0x7d5030, -3, 2.6, 0), cyl(0.2, 0.2, 9, 0x4a2d18, 0.5, 6, 0), box(0.15, 4, 4.6, 0x22252c, 0.6, 7, 0)); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: emoji('🏴‍☠️') })); s.scale.setScalar(3); s.position.set(0.5, 11.5, 0); g.add(s); add(() => ball(0.95, 0x1d1f24, 0, 0, 0), 2); break; }
+    case 'pirate': { g.add(brick(8, 2, 3.6, 0x6b4226, 0, 0.9, 0), brick(2, 1.6, 3.4, 0x7d5030, -3, 2.7, 0), cyl(0.2, 0.2, 9, 0x4a2d18, 0.5, 6, 0), box(0.15, 4, 4.6, 0x22252c, 0.6, 7, 0)); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: emoji('🏴‍☠️') })); s.scale.setScalar(3); s.position.set(0.5, 11.5, 0); g.add(s); add(() => ball(0.95, 0x1d1f24, 0, 0, 0), 2); break; }
     case 'log': { spin = new THREE.Group(); const l = cyl(0.8, 0.8, 17, 0x8a5a33, 0, 0.8, 0); l.rotation.z = Math.PI / 2; spin.add(l); for (const x of [-7, -3.5, 3.5, 7]) { const b = cyl(0.86, 0.86, 0.5, 0xe5484d, x, 0.8, 0); b.rotation.z = Math.PI / 2; spin.add(b); } g.add(spin, cyl(1, 1.3, 2, 0x5f6b78, 0, 0.6, 0)); break; }
-    case 'volcano': g.add(mesh(new THREE.ConeGeometry(7, 9, 10), lam(0x4b3a36, { flatShading: true }), 0, 3, 0), cyl(1.4, 1.9, 1, 0xff6a1f, 0, 7.1, 0)); add(() => mesh(new THREE.DodecahedronGeometry(1.2), lam(0xff5a1f, { emissive: 0x9a2500 })), 4); break;
+    case 'volcano': for (let i = 0; i < 5; i++) g.add(brick(10 - i * 1.8, 1.6, 10 - i * 1.8, i % 2 ? 0x5a4640 : 0x4b3a36, 0, 0.6 + i * 1.6, 0)); g.add(brick(1.8, 0.8, 1.8, 0xff6a1f, 0, 8, 0)); add(() => mesh(new THREE.DodecahedronGeometry(1.2), lam(0xff5a1f, { emissive: 0x9a2500 })), 4); break;
     case 'current': g.add(disc(o.r, 0x7fd8ff, 0.4)); spots(12, () => { const s = new THREE.Shape(); s.moveTo(-1, -0.5); s.lineTo(0.6, -0.5); s.lineTo(0.6, -1); s.lineTo(1.8, 0); s.lineTo(0.6, 1); s.lineTo(0.6, 0.5); s.lineTo(-1, 0.5); const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: 0xffffff })), q = group(m); m.rotation.set(-Math.PI / 2, 0, -Math.atan2(9, 17)); q.position.y = 0.12; return q; }); break;
     case 'whale': add(() => { const b = ball(1, 0x2f5f96, 0, 0, 0), w = ball(1, 0xe6eef5, 0, 0, 0), q = group(b, w); b.scale.set(3, 5.5, 3); w.scale.set(2.5, 5, 2.5); w.position.x = 0.8; for (const z of [-2.2, 2.2]) q.add(ball(0.3, 0x111111, 2, 2.2, z)); return q; }, 2); break;
     case 'fog': g.add(disc(o.r, 0x5fbf3a, 0.45)); spots(20, (i) => mesh(new THREE.IcosahedronGeometry(2 + (i % 3) * 0.7, 1), lam(0x8fdc4a, { transparent: true, opacity: 0.32, depthWrite: false }), 0, 1.4 + (i % 4) * 0.6, 0)); g.traverse((m) => (m.castShadow = false)); break;
@@ -70,7 +69,7 @@ export class View {
     this.traps = TRAPS.map((o) => { const g = trapModel(o); S.add(g); return g; });
     for (const s of SPOTS) S.add(this.spot(s));
     const buoy = new THREE.InstancedMesh(new THREE.SphereGeometry(1.1, 10, 8), lam(0xff8a1f), 110), M = new THREE.Matrix4(); for (let i = 0; i < 110; i++) { const a = (i / 110) * 6.2832; M.setPosition(Math.cos(a) * (SEA + 2.5), 0.3, Math.sin(a) * (SEA + 2.5)); buoy.setMatrixAt(i, M); } S.add(buoy); buoy.frustumCulled = false;
-    this.ice = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 1.1, 1.5), lam(0xd9f6ff, { emissive: 0x1f5f80 }), 90); this.ice.castShadow = true; this.ice.frustumCulled = false; S.add(this.ice);
+    this.ice = new THREE.InstancedMesh(brickGeo(1.5, 1, 1.5, 0.75), lam(0xd9f6ff, { emissive: 0x1f5f80 }), 90); this.ice.castShadow = true; this.ice.frustumCulled = false; S.add(this.ice);
     // 위험한 자리를 미리 알려 주는 빨간 동그라미
     this.rings = Array.from({ length: 24 }, () => { const g = new THREE.Group(), a = disc(1, 0xff2f3f, 0.35), b = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 40), new THREE.MeshBasicMaterial({ color: 0xff2f3f })); b.rotation.x = -Math.PI / 2; b.position.y = 0.12; g.add(a, b); g.userData.a = a; g.visible = false; S.add(g); return g; });
     this.sprites = ITEMS.map((t) => new THREE.SpriteMaterial({ map: emoji(t.icon) })); this.shots = new Map(); this.people = []; this.look = V(0, 0, 0); this.shake = 0;
@@ -80,8 +79,8 @@ export class View {
   }
   resize() { this.r.setSize(innerWidth, innerHeight, false); this.cam.aspect = innerWidth / innerHeight; this.cam.fov = innerWidth < innerHeight ? 76 : 60; this.cam.updateProjectionMatrix(); }
   spot(s) {
-    const g = new THREE.Group(); g.add(cyl(ISLE - 0.4, ISLE + 0.6, 1.6, 0xf2dca0, 0, 0.1, 0, 28)); const p = palm(); p.position.set(-1.5, 0.8, 1); g.add(p);
-    for (let i = 0; i < 4; i++) { const a = i * 1.571, d = new THREE.Group(); for (let k = 0; k < 4; k++) d.add(box(0.9, 0.2, 2.2, k % 2 ? 0xb87538 : 0xc98a4b, 4.2 + k * 0.95, 0.75, 0)); d.rotation.y = a; g.add(d); }
+    const g = new THREE.Group(); g.add(brick(9.2, 0.8, 9.2, 0xe3c987, 0, -0.1, 0), brick(7.2, 0.7, 7.2, 0xf2dca0, 0, 0.6, 0)); const p = palm(); p.position.set(-1.5, 1, 1); g.add(p);
+    for (let i = 0; i < 4; i++) { const a = i * 1.571, d = new THREE.Group(); for (let k = 0; k < 4; k++) d.add(brick(0.9, 0.2, 2.2, k % 2 ? 0xb87538 : 0xc98a4b, 4.2 + k * 0.95, 0.75, 0, 0.75)); d.rotation.y = a; g.add(d); }
     const ring = new THREE.Mesh(new THREE.RingGeometry(SPOT_R - 0.5, SPOT_R, 64), new THREE.MeshBasicMaterial({ color: 0xfff27a, transparent: true, opacity: 0.8 })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07; const l = label('🎣 낚시터', '#0f7a4a', 384); l.position.y = 9; g.add(ring, l); g.position.set(s.x, 0, s.z); return g;
   }
   setPeople(list) {
@@ -154,7 +153,7 @@ export class View {
     const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), one = V(1, 1, 1), none = V(0, 0, 0);
     sea.ice.forEach((q, i) => { E.set(Math.sin(t + i) * 0.12, i, Math.cos(t * 0.8 + i) * 0.12); M.compose(V(q.x, 0.35 + Math.sin(t * 1.8 + i) * 0.12, q.z), Q.setFromEuler(E), t >= q.back ? one : none); this.ice.setMatrixAt(i, M); }); this.ice.instanceMatrix.needsUpdate = true;
     // 날아가는 것
-    const live = new Set(); for (const s of sea.shots) { live.add(s.n); let m = this.shots.get(s.n); if (!m) { m = s.i ? new THREE.Sprite(this.sprites[s.i]) : box(1, 1, 1, 0xd9f6ff, 0, 0, 0); m.scale.setScalar(s.i === 5 ? 3 : s.i ? 2 : 1); this.scene.add(m); this.shots.set(s.n, m); } m.position.set(s.x, s.y, s.z); if (!s.i) m.rotation.set(s.t * 8, s.t * 6, 0); if (s.i === 9 || s.i === 1) this.puff(s.x, s.y, s.z, 0, 0.5, 0, s.i === 9 ? 0xffa040 : 0xffffff, 0.4, 0.35); }
+    const live = new Set(); for (const s of sea.shots) { live.add(s.n); let m = this.shots.get(s.n); if (!m) { m = s.i ? new THREE.Sprite(this.sprites[s.i]) : brick(1, 0.8, 1, 0xd9f6ff, 0, 0, 0, 0.5); m.scale.setScalar(s.i === 5 || ITEMS[s.i].blast > 5 ? 3 : s.i ? 2 : 1); this.scene.add(m); this.shots.set(s.n, m); } m.position.set(s.x, s.y, s.z); if (!s.i) m.rotation.set(s.t * 8, s.t * 6, 0); if (ITEMS[s.i].home || ITEMS[s.i].blast) this.puff(s.x, s.y, s.z, 0, 0.5, 0, s.i === 9 || ITEMS[s.i].sky ? 0xffa040 : 0xffffff, 0.4, 0.35); }
     for (const [n, m] of this.shots) if (!live.has(n)) { this.scene.remove(m); this.shots.delete(n); }
     this.parts.forEach((p, i) => { if (p.life <= 0) return; p.life -= dt; p.vy -= 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const k = Math.max(0, p.life / p.max), s = p.size * (1.5 - k * 0.7) * Math.min(1, k * 3); M.makeScale(s, s, s); M.setPosition(p.x, p.y, p.z); this.pm.setMatrixAt(i, M); }); this.pm.instanceMatrix.needsUpdate = true;
     this.camera(me, dt);

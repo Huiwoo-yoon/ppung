@@ -68,7 +68,7 @@ for (const [type, lost] of [['waddle', 0], ['belly', 0], ['throw', 1]]) { const 
 // 돈과 알바
 { const mem = {}, st = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } }; let now = 1e6; const w = new Wallet(st, () => now);
   assert(!w.buyPotion() && !w.buyAlba(0) && !w.pickTube('melon')); assert.equal(w.read().coins, 0);
-  w.earn(2800); assert(w.pickTube('melon')); assert(w.buyPotion()); assert(w.buyAlba(0)); assert.equal(w.read().coins, 0);
+  w.earn(2770); assert(w.pickTube('melon')); assert(w.buyPotion()); assert(w.buyAlba(0)); assert.equal(w.read().coins, 0);
   assert(w.pickTube('donut') && w.pickTube('melon')); assert.deepEqual(w.read().owned, ['donut', 'melon']);
   now += 10e3; w.tick(); assert.equal(w.read().coins, 10); now += 1e9; w.tick(); assert.equal(w.read().coins, 3610); // 오래 비워도 1시간어치
   now -= 5e6; w.tick(); assert.equal(w.read().coins, 3610);

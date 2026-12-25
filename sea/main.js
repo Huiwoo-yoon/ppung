@@ -17,7 +17,7 @@ let view, sea, me, bots = [], mode = 'menu', earned = 0; // menu | play | end
 // ---------- 메뉴 ----------
 for (const id of IDS) { const b = document.createElement('button'); b.innerHTML = `${CHARS[id].emoji}<small>${CHARS[id].name}</small>`; b.onclick = () => { myChar = id; store.set('char', id); picks(); demo(); }; $('chars').append(b); }
 for (const n of [1, 2, 3]) { const b = document.createElement('button'); b.textContent = `AI ${n}명`; b.onclick = () => { botN = n; store.set('seaBots', n); picks(); }; $('bots').append(b); }
-$('itemList').innerHTML = ITEMS.map((t, i) => `<li>${t.icon} ${t.name}<small>${t.desc}${i && i !== FOOD ? ' · 낚시' : ''}</small></li>`).join('');
+$('itemList').innerHTML = ITEMS.map((t, i) => `<li>${t.icon} ${t.name}<small>${t.desc}${t.id ? ' · 상점' : i && i !== FOOD ? ' · 낚시' : ''}</small></li>`).join('');
 $('trapList').innerHTML = TRAPS.map((t) => `<li>${t.icon} ${t.name}<small>${t.tip}</small></li>`).join('');
 function picks() {
   [...$('chars').children].forEach((b, i) => b.setAttribute('aria-pressed', IDS[i] === myChar)); [...$('bots').children].forEach((b, i) => b.setAttribute('aria-pressed', i + 1 === botN));
@@ -30,7 +30,7 @@ function setup(list, seed) { sea = new Sea(list, seed); me = sea.get(ID) || sea.
 function demo() { setup([{ id: 'show', char: myChar, name: '', local: true, bot: true }, ...cast(3)], 3); sea.wait = 0; }
 const show = (id) => { for (const k of ['menu', 'end', 'hud']) $(k).hidden = k !== id; };
 function menu(err = '') { leave(); mode = 'menu'; free(); show('menu'); $('home').hidden = $('chars').hidden = false; $('wait').hidden = true; $('err').textContent = err; $('big').textContent = $('cue').textContent = ''; $('ink').style.opacity = 0; $('veil').className = ''; picks(); demo(); }
-$('solo').onclick = () => { unlock(); start([{ id: ID, char: myChar, name: '나', local: true }, ...cast(botN)], 1 + Math.floor(Math.random() * 1e6)); };
+$('solo').onclick = () => { unlock(); start([{ id: ID, char: myChar, name: '나', local: true, arms: wallet.read().arms }, ...cast(botN)], 1 + Math.floor(Math.random() * 1e6)); };
 $('quit').onclick = $('toMenu').onclick = $('cancel').onclick = () => { room?.send({ k: 'bye', id: ID }); menu(); };
 $('again').onclick = () => (role === 'host' ? startRoom() : $('solo').onclick());
 function start(list, seed) { setup(list, seed); mode = 'play'; earned = 0; last = {}; held.clear(); lastCount = 9; show('hud'); drawBag(); }
@@ -53,7 +53,7 @@ $('joinForm').onsubmit = async (e) => {
 };
 $('begin').onclick = () => startRoom();
 function startRoom() { if (members.length < 2) return menu('친구가 모두 나갔어요.'); const m = { k: 'start', seed: 1 + Math.floor(Math.random() * 1e6), round: ++round, list: members }; for (const t of [0, 700, 1500]) setTimeout(() => { if (round === m.round) room?.send(m); }, t); online(m.seed); } // 놓칠 수 있으니 세 번
-function online(seed) { start(members.map((p) => ({ ...p, name: CHARS[p.char].name, local: p.id === ID })), seed); const now = performance.now(); for (const p of sea.players) p.seen = now; }
+function online(seed) { start(members.map((p) => ({ ...p, name: CHARS[p.char].name, local: p.id === ID, arms: p.id === ID ? wallet.read().arms : [] })), seed); const now = performance.now(); for (const p of sea.players) p.seen = now; }
 function onMsg(m) {
   if (role === 'host' && m.k === 'hello' && typeof m.id === 'string') {
     if (!members.some((p) => p.id === m.id)) { if (members.length >= 4 || mode === 'play') return room.send({ k: 'full', to: m.id }); const free = IDS.filter((c) => !members.some((p) => p.char === c)); members.push({ id: m.id, char: free.includes(m.char) ? m.char : free[0] }); if (mode === 'menu') lobby('친구에게 방 코드를 알려 주세요'); }
@@ -74,10 +74,11 @@ function network(now) { for (const m of sea.out) room.send({ ...m, round }); sea
 const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', Space: 'fart' }, held = new Set(), stick = { id: -1, dx: 0, dy: 0 }, C = $('c');
 let drag = -1, dx0 = 0, dy0 = 0; const playing = () => mode === 'play' && sea.mode !== 'over', free = () => { if (document.pointerLockElement) document.exitPointerLock(); };
 const look = (x, y, k) => { me.a += x * k; me.p = Math.max(-0.9, Math.min(0.6, me.p - y * k)); };
-function pick(i) { me.sel = (i + ITEMS.length) % ITEMS.length; drawBag(); toast(`${ITEMS[me.sel].icon} ${ITEMS[me.sel].name}: ${ITEMS[me.sel].desc}`, 1200); }
+const usable = (i) => i <= FOOD || me.arms?.includes(ITEMS[i].id);
+function pick(i, step = 1) { do i = (i + ITEMS.length) % ITEMS.length; while (!usable(i) && ((i += step), true)); me.sel = i; drawBag(); toast(`${ITEMS[me.sel].icon} ${ITEMS[me.sel].name}: ${ITEMS[me.sel].desc}`, 1200); }
 function hurl() {
   const i = me.sel; if (!playing() || me.dead) return;
-  if (!me.inv[i]) { sfx.no(); return toast(i === ICE ? '🧊 바다에 떠 있는 얼음을 주워요!' : i === FOOD ? '🍢 생선을 잡으면 어묵이 나와요' : `${ITEMS[i].icon} 낚시터에서 낚아요!`); }
+  if (!me.inv[i]) { sfx.no(); return toast(i === ICE ? '🧊 바다에 떠 있는 얼음을 주워요!' : i === FOOD ? '🍢 생선을 잡으면 어묵이 나와요' : ITEMS[i].id ? `${ITEMS[i].icon} 다시 태어나면 채워져요` : `${ITEMS[i].icon} 낚시터에서 낚아요!`); }
   if (sea.throw(me, i, view.aimPoint(sea, me, i, touch ? 0.22 : 0.05)) && !me.inv[i]) { const k = me.inv.findIndex((n, j) => n && j !== FOOD); if (k >= 0) me.sel = k; }
   drawBag();
 }
@@ -85,7 +86,7 @@ function rod() { if (!playing()) return; if (sea.rod(me) === 'far') { sfx.no(); 
 function eat() { if (!playing() || sea.eat(me)) return; sfx.no(); toast(me.inv[FOOD] ? '배가 불러요!' : '🍢 어묵이 없어요. 낚시로 얻어요!'); }
 addEventListener('keydown', (e) => { if (mode !== 'play') return; if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); } if (e.repeat) return; if (e.code === 'KeyE') eat(); const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'].indexOf(e.code); if (n >= 0) pick(n); });
 addEventListener('keyup', (e) => held.delete(e.code)); addEventListener('blur', () => held.clear()); addEventListener('contextmenu', (e) => { if (mode === 'play') e.preventDefault(); });
-addEventListener('wheel', (e) => { if (playing() && e.deltaY && performance.now() - wheelAt > 70) { wheelAt = performance.now(); pick(me.sel + Math.sign(e.deltaY)); } }); let wheelAt = 0;
+addEventListener('wheel', (e) => { if (playing() && e.deltaY && performance.now() - wheelAt > 70) { wheelAt = performance.now(); pick(me.sel + Math.sign(e.deltaY), Math.sign(e.deltaY)); } }); let wheelAt = 0;
 let tapAt = -1e4; // 화면을 톡 치면 뒤따라오는 가짜 마우스 클릭은 무시
 C.addEventListener('mousedown', (e) => { if (!playing() || performance.now() - tapAt < 1000) return; if (document.pointerLockElement !== C) C.requestPointerLock?.()?.catch?.(() => {}); if (e.button === 2) hurl(); if (e.button === 0) rod(); });
 C.onpointerdown = (e) => { if (e.pointerType !== 'mouse') tapAt = performance.now(); if (!playing()) return; if (e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && stick.id < 0) { Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); C.setPointerCapture(e.pointerId); $('stick').hidden = false; $('stick').style.left = e.clientX + 'px'; $('stick').style.top = e.clientY + 'px'; $('stick').firstElementChild.style.transform = ''; return; } if (drag < 0) { drag = e.pointerId; dx0 = e.clientX; dy0 = e.clientY; if (e.pointerType !== 'mouse') { C.setPointerCapture(e.pointerId); if (me.fish?.st === 'fight') rod(); } } };
@@ -103,9 +104,9 @@ function steer() {
 // ---------- 화면 표시 ----------
 let toastT = 0, lastCount = 9, last = {};
 function toast(s, ms = 2200) { $('toast').textContent = s; $('toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), ms); }
-ITEMS.forEach((t, i) => { const b = document.createElement('button'); b.innerHTML = `<i>${t.icon}</i><b></b>`; b.title = `${t.name}: ${t.desc}`; b.onclick = () => { pick(i); b.blur(); }; $('bag').append(b); });
+const slots = ITEMS.map((t, i) => { const b = document.createElement('button'); b.innerHTML = `<i>${t.icon}</i><b></b>`; b.title = `${t.name}: ${t.desc}`; b.onclick = () => { pick(i); b.blur(); }; $(t.id ? 'arms' : 'bag').append(b); return b; });
 for (const [id, icon] of [['hearts', '❤️'], ['food', '🍗']]) for (let i = 0; i < 10; i++) { const s = document.createElement('span'); s.dataset.i = icon; $(id).append(s); }
-function drawBag() { const key = me.inv.join() + '/' + me.sel; if (last.bag === key) return; last.bag = key; [...$('bag').children].forEach((b, i) => { b.children[1].textContent = me.inv[i] || ''; b.classList.toggle('none', !me.inv[i]); b.setAttribute('aria-pressed', i === me.sel); b.setAttribute('aria-label', `${ITEMS[i].name} ${me.inv[i]}개`); }); }
+function drawBag() { const key = me.inv.join() + '/' + me.sel; if (last.bag === key) return; last.bag = key; document.body.classList.toggle('armed', me.arms?.length > 0); slots.forEach((b, i) => { b.hidden = !usable(i); b.children[1].textContent = me.inv[i] || ''; b.classList.toggle('none', !me.inv[i]); b.setAttribute('aria-pressed', i === me.sel); b.setAttribute('aria-label', `${ITEMS[i].name} ${me.inv[i]}개`); }); }
 function meter(id, v, name) { v = Math.ceil(v); if (last[id] === v) return; last[id] = v; $(id).setAttribute('aria-label', `${name} ${v / 2}칸`); $(id).classList.toggle('low', v <= 6); [...$(id).children].forEach((s, i) => s.style.setProperty('--f', Math.max(0, Math.min(2, v - i * 2)) * 50 + '%')); }
 function minimap() {
   const g = $('mini').getContext('2d'), W = 360, k = 172 / SEA, X = (v) => W / 2 + v * k; g.clearRect(0, 0, W, W); g.fillStyle = '#1487cf'; g.beginPath(); g.arc(180, 180, 178, 0, 7); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -139,6 +140,7 @@ function onEvent(e) {
     case 'punch': if (mine) { snd('punch'); view.shake = 0.12; } break;
     case 'escape': if (mine) { snd('fall'); if (play) toast('앗! 생선이 도망갔어요'); } break;
     case 'catch': if (mine && play) { sfx.potato(); if (!me.inv[me.sel] || me.sel === ICE) me.sel = e.got[0]; toast(`${FISH[e.kind].name} 잡았다! ${e.got.map((i) => ITEMS[i].icon + ITEMS[i].name).join(', ')} + 🍢×${e.food}`, 3200); } break;
+    case 'heal': if (mine && play) { view.burst(me.x, 1.5, me.z, 0xff4d5e, 10, 4); toast('🦇 하트를 빼앗았다!', 900); } break;
     case 'eat': if (mine) snd('eat'); break;
     case 'ko': if (p) view.burst(p.x, p.y + 1, p.z, 0xffffff, 26, 8); if (!play) break; { const b = sea.get(e.by), who = (q) => (q === me ? '나' : `${CHARS[q.char].emoji} ${q.name}`); if (e.by === me.id && !mine) { wallet.earn(KO_MONEY); earned += KO_MONEY; sfx.cp(); toast(`${who(p)} 쓰러뜨렸다! 💰 +${KO_MONEY}`); } else { if (mine) sfx.over(); toast(b ? `${who(b)} → ${who(p)}` : `${who(p)}: ${TRAPS.find((o) => o.id === e.trap)?.name ?? '바다'}에 당했어요`); } } break;
     case 'spawn': if (mine) snd('respawn'); break;

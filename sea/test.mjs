@@ -1,6 +1,8 @@
 // node sea/test.mjs — 바다 싸움터 규칙을 화면 없이 확인
 import assert from 'node:assert';
 import { Sea, DT, TRAPS, SPOTS, ITEMS, FISH, ICE, FOOD, STARTS, GOAL, TIME, SEA, dist, parts } from './sea.js';
+import { ARMS } from './arms.js';
+import { Wallet } from '../economy.js';
 import { Bot } from './bot.js';
 
 const duo = (more = {}) => { const s = new Sea([{ id: 'a', char: 'bear', local: true, ...more }, { id: 'b', char: 'cat', local: true }], 5); s.mode = 'run'; s.t = 0; for (const p of s.players) p.guard = 0; return s; };
@@ -27,10 +29,13 @@ for (const o of TRAPS) {
   const q = s.ice.find((v) => TRAPS.every((o) => dist(o, v) > o.r + 6)); Object.assign(p, { x: q.x, z: q.z }); s.step(); assert.equal(p.inv[ICE], 1); run(s, 1); assert.equal(p.inv[ICE], 1); assert(p.inv.slice(1).every((n) => !n)); }
 
 // 던지면 맞고, 아이템마다 제 효과가 있다
-const effect = [(b) => b.hp === 18, (b) => b.hp === 15, (b) => b.ink > 0, (b) => b.stun > 0, (b) => b.pinch > 0, (b) => b.hp === 13, (b) => b.hp <= 17, (b) => b.slow > 0, (b) => b.hp < 20, (b) => b.hp === 16, (b) => b.vx < -3, (b) => b.hp === 19];
+const effect = [(b) => b.hp === 18, (b) => b.hp === 15, (b) => b.ink > 0, (b) => b.stun > 0, (b) => b.pinch > 0, (b) => b.hp === 13, (b) => b.hp <= 17, (b) => b.slow > 0, (b) => b.hp < 20, (b) => b.hp === 16, (b) => b.vx < -3, (b) => b.hp === 19,
+  // 상점 무기
+  (b) => b.hp === 19, (b) => b.vx > 18, (b) => b.slip > 0, (b) => b.food < 5, (b) => b.hp < 20, (b) => b.hp === 15, (b) => b.frozen > 0, (b) => b.hp === 17 && b.vx < -3, (b) => b.y > 2, (b, a) => b.hp === 17 && a.hp === 13, (b) => b.stun > 1.7, (b) => b.pinch > 0 && b.hp < 19, (b) => b.hp <= 16, (b) => b.hp === 12, (b) => b.hp === 10 && b.vx > 18];
+assert.equal(effect.length, ITEMS.length); assert.equal(ARMS.length, 15); for (const k of ['id', 'name', 'icon']) assert.equal(new Set(ITEMS.map((t, i) => t[k] ?? i)).size, ITEMS.length, k);
 for (const [i, it] of ITEMS.entries()) {
-  const s = duo(), a = s.get('a'), b = s.get('b'); Object.assign(a, { x: 100, z: 0 }); Object.assign(b, { x: 112, z: 0, food: 10 }); a.inv[i] = 1; assert(s.throw(a, i, { x: 112, y: 1, z: 0 })); assert.equal(a.inv[i], 0);
-  let ok = false; run(s, 1.5, () => { ok ||= effect[i](b); }); assert(ok, `${it.name} hp=${b.hp}`);
+  const s = duo(), a = s.get('a'), b = s.get('b'); Object.assign(a, { x: 100, z: 0 }); Object.assign(b, { x: 112, z: 0, food: 10 }); a.inv[i] = 1; a.hp = 10; a.food = 10; assert(s.throw(a, i, { x: 112, y: 1, z: 0 })); assert.equal(a.inv[i], 0);
+  let ok = false; run(s, 1.5, () => { ok ||= effect[i](b, a); }); assert(ok, `${it.name} hp=${b.hp}`);
   if (it.back) { run(s, 3); assert.equal(a.inv[i], 1, '부메랑이 돌아오지 않음'); }
 }
 
@@ -43,6 +48,10 @@ for (const [i, it] of ITEMS.entries()) {
     for (const e of s.events) if (e.type === 'catch') e.got.forEach((g) => seen.add(g)); s.events.length = 0; p.food = 15; p.hp = 20;
   }
   assert.equal(seen.size, 10); assert(!seen.has(ICE) && !seen.has(FOOD)); assert.equal(kinds.size, FISH.length); console.log(`낚시 ${caught}마리 잡고 ${lost}마리 놓침`); }
+
+{ // 상점 무기: 돈이 있어야 한 번 사고, 산 것만 태어날 때마다 채워진다. 줍기나 낚시로는 안 나온다
+  const mem = {}, w = new Wallet({ getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } }); assert(!w.buyArm(ARMS[0])); w.earn(500 + 700); assert(w.buyArm(ARMS[0])); assert(!w.buyArm(ARMS[0])); assert(w.buyArm(ARMS[1])); assert(w.read().coins < 1); assert.deepEqual(w.read().arms, ['marble', 'balloon']);
+  const s = duo({ arms: w.read().arms }), p = s.get('a'); assert.deepEqual(p.inv.slice(12), [10, 5, ...Array(13).fill(0)]); assert(s.get('b').inv.slice(12).every((n) => !n)); p.inv[12] = 0; p.inv[3] = 2; s.spawn(p); assert.equal(p.inv[12], 10); assert.equal(p.inv[3], 2); }
 
 { // 허기: 배부르면 하트가 차고, 방귀는 배를 꺼뜨리고, 굶으면 하트가 준다. 어묵을 먹으면 찬다
   const s = duo(), p = s.get('a'); p.hp = 10; run(s, 6); assert(p.hp > 10); p.food = 7; p.ctl = { x: 1, z: 0, boost: true }; run(s, 4); assert(!p.fart && p.food <= 6); p.ctl = { x: 0, z: 0 };

@@ -1,6 +1,6 @@
 // 알바생들이 고구마를 캐서 가게로 나르는 작은 장면. 게임 화면과 따로 그린다.
 import * as THREE from 'three';
-import { CHARS, character, mesh, box, lam } from './view.js';
+import { CHARS, character, mesh, box, brick, lam } from './view.js';
 
 const SHOWN = 8; // 화면에 보이는 알바생 수 한계 (버는 돈은 전부 계산된다)
 const H = 5.4;   // 화면 세로에 담는 높이
@@ -24,9 +24,9 @@ export class Farm {
       this.field.add(mesh(new THREE.SphereGeometry(0.34, 8, 6), lam(0x6f4526), x, 0.05, z), mesh(new THREE.ConeGeometry(0.2, 0.5, 5), lam(0x3fae3f), x, 0.5, z));
     }
     this.stall = new THREE.Group(); S.add(this.stall);
-    this.stall.add(box(1.2, 1.1, 4, 0xc9793b, 0, 0.55, -0.6), box(1.4, 0.15, 4.2, 0xe9b36c, 0, 1.15, -0.6));
+    this.stall.add(brick(1.2, 1.1, 4, 0xc9793b, 0, 0.55, -0.6), brick(1.4, 0.15, 4.2, 0xe9b36c, 0, 1.15, -0.6));
     for (const z of [-2.5, 1.3]) this.stall.add(box(0.16, 3.2, 0.16, 0x9a6234, 0.4, 1.6, z));
-    for (let i = 0; i < 6; i++) { const b = box(1.9, 0.18, 0.72, i % 2 ? 0xffffff : 0xe5484d, 0.1, 3.2, -2.4 + i * 0.72); b.rotation.z = 0.2; this.stall.add(b); }
+    for (let i = 0; i < 6; i++) { const b = brick(1.9, 0.18, 0.72, i % 2 ? 0xffffff : 0xe5484d, 0.1, 3.2, -2.4 + i * 0.72, 0.72); b.rotation.z = 0.2; this.stall.add(b); }
     for (let i = 0; i < 7; i++) { const p = potato(0.24); p.position.set((i % 2) * 0.4 - 0.2, 1.4, -2 + i * 0.45); this.stall.add(p); }
   }
 

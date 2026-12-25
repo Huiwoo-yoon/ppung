@@ -14,6 +14,16 @@ export const CHARS = {
 export const lam = (color, opt) => new THREE.MeshLambertMaterial({ color, ...opt });
 export const mesh = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; return m; };
 export const box = (w, h, d, c, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), lam(c), x, y, z);
+const plastic = (color, opt) => new THREE.MeshPhongMaterial({ color, specular: 0x3a3a3a, shininess: 40, ...opt });
+// 로블록스 블록: 윗면에 동그란 돌기가 줄지어 있다. unit은 돌기 사이 거리
+export function brickGeo(w, h, d, unit = 1) {
+  const nx = Math.max(1, Math.round(w / unit)), nz = Math.max(1, Math.round(d / unit)), r = Math.min(w / nx, d / nz) * 0.31, all = [new THREE.BoxGeometry(w, h, d).toNonIndexed()];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const g = new THREE.CylinderGeometry(r, r, r * 0.55, 12).toNonIndexed(); g.translate(((i + 0.5) / nx - 0.5) * w, h / 2 + r * 0.27, ((j + 0.5) / nz - 0.5) * d); all.push(g); }
+  const out = new THREE.BufferGeometry();
+  for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2]]) out.setAttribute(k, new THREE.Float32BufferAttribute(all.flatMap((g) => [...g.attributes[k].array]), n));
+  return out;
+}
+export const brick = (w, h, d, c, x, y, z, unit) => mesh(brickGeo(w, h, d, unit), plastic(c), x, y, z);
 
 function canvasTex(size, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -23,7 +33,7 @@ function canvasTex(size, draw, rx = 1, ry = 1) {
   return t;
 }
 const UP = new THREE.Vector3(0, 1, 0);
-const hwOf = (s) => course.hw[Math.floor(s)], wallH = (s, side) => 2.6 + Math.sin(s * 0.13 + side) * 1.1;
+const hwOf = (s) => course.hw[Math.floor(s)], wallH = (s, side) => Math.round((2.6 + Math.sin(Math.floor(s / 6) * 0.78 + side) * 1.3) / 0.8) * 0.8; // 블록을 쌓은 듯 계단으로
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 // 물: 하얀 물결 무늬 (가장자리에서 이어지도록 아홉 번 겹쳐 그림)
@@ -50,14 +60,14 @@ const snowTex = () => canvasTex(512, (g, n) => {
   g.fillStyle = '#fff';
   for (let i = 0; i < 90; i++) { g.beginPath(); g.arc(rnd() * n, rnd() * n, 1 + rnd() * 2.5, 0, 7); g.fill(); }
 });
-// 벽: 블록 장난감 같은 올록볼록 무늬
-const studTex = () => canvasTex(128, (g, n) => {
-  g.fillStyle = '#fff'; g.fillRect(0, 0, n, n);
-  g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = 3; g.strokeRect(0, 0, n, n);
-  for (const x of [32, 96]) for (const y of [32, 96]) {
-    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.arc(x + 2, y + 4, 15, 0, 7); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill();
+// 벽과 땅: 로블록스 돌기 무늬. 한 장이 돌기 4×4개짜리 블록 하나
+const studTex = () => canvasTex(256, (g, n) => {
+  g.fillStyle = '#f1f1f1'; g.fillRect(0, 0, n, n);
+  for (let x = 32; x < n; x += 64) for (let y = 32; y < n; y += 64) {
+    const dot = (c, dx, dy, r) => { g.fillStyle = c; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); };
+    dot('rgba(0,0,0,.26)', 3, 4, 20); dot('#fff', -1, -1, 19); dot('#e6e6e6', 0, 0, 17);
   }
+  g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 4; g.strokeRect(0, 0, n, n);
 });
 
 // 중심선을 따라 단면(profile: [d, y] 목록)을 밀어 만든 띠
@@ -91,21 +101,32 @@ function runs(test) {
   return out;
 }
 
+// 웃는 얼굴 그림. 둥근 머리 앞에 붙인다
+function faceTex(id) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = g.strokeStyle = '#1b1b1b'; g.lineCap = 'round'; g.lineWidth = 11;
+  for (const x of [84, 172]) { g.beginPath(); g.ellipse(x, 96, 14, 24, 0, 0, 7); g.fill(); }
+  g.beginPath(); g.arc(128, 128, 58, 0.45, 2.69); g.stroke();
+  if (id === 'bear') { g.beginPath(); g.ellipse(128, 134, 19, 13, 0, 0, 7); g.fill(); }
+  if (id === 'cat') { g.lineWidth = 6; for (const s of [-1, 1]) for (const k of [-10, 12]) { g.beginPath(); g.moveTo(128 + s * 72, 140 + k * 0.4); g.lineTo(128 + s * 122, 138 + k * 1.6); g.stroke(); } g.fillStyle = '#ff7f9c'; g.beginPath(); g.moveTo(114, 128); g.lineTo(142, 128); g.lineTo(128, 144); g.fill(); }
+  if (id === 'bunny') { g.fillStyle = '#fff'; g.lineWidth = 5; g.fillRect(110, 184, 36, 30); g.strokeRect(110, 184, 18, 30); g.strokeRect(128, 184, 18, 30); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+// 로블록스 캐릭터처럼 네모난 몸, 팔, 다리에 둥근 머리
 export function character(id) {
-  const c = CHARS[id], g = new THREE.Group(), skin = c.skin, dark = 0x222222;
+  const c = CHARS[id], g = new THREE.Group(), skin = c.skin, part = (w, h, d, col, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), plastic(col), x, y, z);
   // 얼굴이 +x(튜브 안쪽)를 보고, 엉덩이가 -x
-  g.add(box(0.7, 0.85, 0.95, c.shirt, 0, 0.75, 0));
-  const head = new THREE.Group(); head.position.set(0.08, 1.65, 0); g.add(head);
-  head.add(box(0.95, 0.9, 1.05, skin, 0, 0, 0));
-  for (const z of [-0.23, 0.23]) head.add(box(0.05, 0.2, 0.13, dark, 0.49, 0.08, z));
-  head.add(box(0.12, 0.2, 0.36, 0xffffff, 0.48, -0.2, 0), box(0.05, 0.09, 0.14, dark, 0.56, -0.14, 0));
-  if (id === 'bear') for (const z of [-0.42, 0.42]) head.add(mesh(new THREE.SphereGeometry(0.24, 10, 8), lam(skin), 0, 0.5, z));
-  if (id === 'cat') for (const z of [-0.33, 0.33]) head.add(mesh(new THREE.ConeGeometry(0.22, 0.45, 4), lam(skin), 0, 0.62, z));
-  if (id === 'bunny') for (const z of [-0.25, 0.25]) head.add(box(0.16, 0.9, 0.24, skin, 0, 0.85, z), box(0.05, 0.6, 0.12, 0xff9ab8, 0.08, 0.85, z));
-  if (id === 'frog') for (const z of [-0.3, 0.3]) head.add(mesh(new THREE.SphereGeometry(0.23, 10, 8), lam(0xffffff), 0.12, 0.52, z), mesh(new THREE.SphereGeometry(0.11, 8, 6), lam(dark), 0.31, 0.55, z));
-  for (const z of [-0.6, 0.6]) { const a = box(0.95, 0.28, 0.28, skin, 0.55, 0.85, z); a.rotation.z = -0.15; g.add(a); }
-  const legs = [-0.25, 0.25].map((z) => { const l = new THREE.Group(); l.position.set(-0.15, 0.35, z); const m = box(0.95, 0.34, 0.36, 0x33507a, -0.45, 0, 0); l.add(m); g.add(l); return l; });
-  const butt = mesh(new THREE.SphereGeometry(0.42, 12, 10), lam(0x33507a), -0.38, 0.5, 0); g.add(butt);
+  g.add(part(0.58, 1, 1.06, c.shirt, 0, 0.8, 0));
+  const head = new THREE.Group(); head.position.set(0.02, 1.76, 0); g.add(head);
+  const R = 0.52, H = 0.44, q = 0.15, side = []; for (const [cy, a0] of [[-H + q, -Math.PI / 2], [H - q, 0]]) for (let i = 0; i <= 5; i++) { const a = a0 + (i / 5) * (Math.PI / 2); side.push(new THREE.Vector2(R - q + Math.cos(a) * q, cy + Math.sin(a) * q)); }
+  head.add(mesh(new THREE.LatheGeometry([new THREE.Vector2(0, -H), ...side, new THREE.Vector2(0, H)], 28), plastic(skin)));
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.008, R + 0.008, 0.84, 16, 1, true, Math.PI / 2 - 0.85, 1.7), new THREE.MeshBasicMaterial({ map: faceTex(id), transparent: true })); head.add(face);
+  if (id === 'bear') for (const z of [-0.36, 0.36]) { const e = mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.2, 16), plastic(skin), 0, 0.5, z); e.rotation.z = Math.PI / 2; head.add(e); }
+  if (id === 'cat') for (const z of [-0.3, 0.3]) { const e = mesh(new THREE.ConeGeometry(0.24, 0.42, 4), plastic(skin), 0, 0.6, z); e.rotation.y = Math.PI / 4; head.add(e); }
+  if (id === 'bunny') for (const z of [-0.22, 0.22]) head.add(part(0.16, 0.85, 0.24, skin, 0, 0.82, z), part(0.05, 0.58, 0.12, 0xff9ab8, 0.08, 0.82, z));
+  if (id === 'frog') for (const z of [-0.27, 0.27]) head.add(mesh(new THREE.SphereGeometry(0.22, 14, 10), plastic(0xffffff), 0.1, 0.5, z), mesh(new THREE.SphereGeometry(0.11, 10, 8), plastic(0x222222), 0.27, 0.53, z));
+  for (const z of [-0.74, 0.74]) { const a = new THREE.Group(); a.position.set(0, 1.08, z); a.rotation.z = -0.15; a.add(part(0.42, 0.42, 0.4, c.shirt, 0.02, 0, 0), part(0.66, 0.4, 0.38, skin, 0.55, 0, 0)); g.add(a); }
+  const legs = [-0.27, 0.27].map((z) => { const l = new THREE.Group(); l.position.set(-0.15, 0.35, z); l.add(part(0.86, 0.46, 0.5, 0x33507a, -0.4, 0, 0), part(0.2, 0.48, 0.52, 0x26282e, -0.9, 0, 0)); g.add(l); return l; });
+  const butt = part(0.62, 0.62, 1.02, 0x33507a, -0.36, 0.55, 0); g.add(butt);
   g.userData = { legs, butt, head };
   return g;
 }
@@ -134,9 +155,15 @@ function spikes(r, n) {
   return g;
 }
 
+export function palm() {
+  const g = new THREE.Group(); let x = 0;
+  for (let i = 0; i < 5; i++) { x += i * 0.09; g.add(brick(0.72, 1.1, 0.72, i % 2 ? 0x8a5730 : 0x9f6a3a, x, 0.5 + i, 0)); }
+  for (let i = 0; i < 6; i++) { const l = brick(2.7, 0.24, 0.9, i % 2 ? 0x3fae3f : 0x54c552, 1.25, 0, 0, 0.9), h = new THREE.Group(); l.rotation.z = -0.3; h.position.set(x, 5.2, 0); h.rotation.y = (i / 6) * 6.28; h.add(l); g.add(h); }
+  return g;
+}
 function pine() {
-  const g = new THREE.Group(); g.add(mesh(new THREE.CylinderGeometry(0.4, 0.5, 1.6, 8), lam(0x8a5a33), 0, 0.6, 0));
-  for (const [y, r] of [[2, 1.7], [3.3, 1.35], [4.5, 0.95]]) g.add(mesh(new THREE.ConeGeometry(r, 1.9, 9), lam(0x23854a), 0, y, 0), mesh(new THREE.ConeGeometry(r * 0.62, 1.15, 9), lam(0xffffff), 0, y + 0.45, 0));
+  const g = new THREE.Group(); g.add(brick(0.9, 1.7, 0.9, 0x8a5a33, 0, 0.6, 0));
+  for (const [y, w] of [[1.9, 3.2], [3, 2.4], [4.1, 1.6], [5.1, 0.8]]) g.add(box(w, 0.75, w, 0x23854a, 0, y, 0), brick(w, 0.3, w, 0xffffff, 0, y + 0.5, 0, 0.8));
   return g;
 }
 function snowman(r) {
@@ -220,7 +247,7 @@ export class View {
   }
 
   world() {
-    const c = course, S = this.stage, side = THREE.DoubleSide, stud = studTex(), M = (color) => lam(color, { map: stud, side });
+    const c = course, S = this.stage, side = THREE.DoubleSide, stud = studTex(), M = (color) => lam(color, { map: stud, side, flatShading: true });
     this.water = c.snow ? snowTex() : waterTex();
     const waterMat = new THREE.MeshLambertMaterial({ map: this.water, side });
     const [cliff, grass, rim, rock, ramp] = (c.snow ? [0x7fb2de, 0xf4faff, 0x3f8fd6, 0x6f93b8, 0xffc93c] : [0xc9793b, 0x57b947, 0xe8632c, 0xa9562c, 0xffc93c]).map(M);
@@ -238,7 +265,7 @@ export class View {
         const w = (i) => c.hw[i], H = (i) => wallH(i, sg);
         S.add(strip(a, b, (i) => [[sg * w(i), -0.3], [sg * w(i), 0.9], [sg * (w(i) + 0.5), 1]], rim, 0.25));
         S.add(strip(a, b, (i) => [[sg * (w(i) + 0.5), 1], [sg * (w(i) + 0.7), H(i)]], cliff, 0.25));
-        S.add(strip(a, b, (i) => [[sg * (w(i) + 0.4), H(i)], [sg * (w(i) + 0.4), H(i) + 0.7], [sg * (w(i) + 5.5), H(i) + 0.9], [sg * (w(i) + 6), -30]], grass, 0.2));
+        S.add(strip(a, b, (i) => [[sg * (w(i) + 0.4), H(i)], [sg * (w(i) + 0.4), H(i) + 0.7], [sg * (w(i) + 5.5), H(i) + 0.7], [sg * (w(i) + 6), -30]], grass, 0.25));
       }
       // 낭떠러지 쪽은 얇은 테두리만
       for (const [a, b] of runs((i) => !wall[i] && !c.gap[i])) S.add(strip(a, b, (i) => [[sg * (c.hw[i] - 0.25), 0.02], [sg * (c.hw[i] - 0.2), 0.3], [sg * (c.hw[i] + 0.15), 0.3], [sg * (c.hw[i] + 0.2), -1]], rim, 0.25));
@@ -250,18 +277,12 @@ export class View {
     for (const [a, b] of runs((i) => c.boost[i])) S.add(strip(a, b, (i) => [[-c.hw[i] + 0.4, 0.06], [c.hw[i] - 0.4, 0.06]], new THREE.MeshLambertMaterial({ map: chev, side }), 0.3));
 
     // 나무, 구름
-    const palm = () => {
-      const g = new THREE.Group(); let x = 0;
-      for (let i = 0; i < 5; i++) { x += i * 0.09; g.add(box(0.5, 1.1, 0.5, 0x9a6234, x, 0.5 + i, 0)); }
-      for (let i = 0; i < 6; i++) { const l = box(2.6, 0.16, 0.8, i % 2 ? 0x3fae3f : 0x54c552, 0, 0, 0), h = new THREE.Group(); l.position.x = 1.2; l.rotation.z = -0.35; h.position.set(x, 5.2, 0); h.rotation.y = (i / 6) * 6.28; h.add(l); g.add(h); }
-      return g;
-    };
     for (let i = 6; i < c.n - 6; i += 9) {
       const sg = rnd() < 0.5 ? -1 : 1, wall = sg < 0 ? c.wl : c.wr;
       if (!wall[i] || !wall[i - 3] || !wall[i + 3] || c.gap[i] || c.stages.some((q) => Math.abs(q.s - i) < 14) || rnd() < 0.3) continue; // 표지판은 가리지 않게
       const p = c.at(i, sg * (c.hw[i] + 2.8)), t = c.snow ? pine() : palm(); t.position.set(p.x, c.y[i] + wallH(i, sg) + 0.6, p.z); t.rotation.y = rnd() * 6; t.scale.setScalar(0.75 + rnd() * 0.45); S.add(t);
     }
-    const cm = lam(0xffffff, { fog: true }), cg = new THREE.IcosahedronGeometry(1, 1);
+    const cm = lam(0xffffff, { fog: true }), cg = new THREE.BoxGeometry(1.7, 1.7, 1.7);
     const clouds = new THREE.InstancedMesh(cg, cm, 260), M4 = new THREE.Matrix4();
     for (let i = 0; i < 260; i++) {
       const k = Math.floor(rnd() * (c.n - 1)), p = c.at(k, (rnd() * 2 - 1) * 70), r = 3 + rnd() * 6;
@@ -275,7 +296,7 @@ export class View {
   }
   arch(s, color, text) {
     const p = course.at(s), w = p.hw, g = new THREE.Group();
-    for (const z of [-w, w]) g.add(mesh(new THREE.CylinderGeometry(0.45, 0.45, 7, 10), lam(color), 0, 3.2, z));
+    for (const z of [-w, w]) for (let i = 0; i < 5; i++) g.add(brick(1.1, 1.4, 1.1, i % 2 ? 0xffffff : color, 0, 0.4 + i * 1.4, z, 1.1));
     const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const x = c.getContext('2d');
     x.fillStyle = '#' + color.toString(16).padStart(6, '0'); x.fillRect(0, 0, 1024, 160); x.fillStyle = '#fff'; x.font = '100px Jua, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
@@ -297,13 +318,13 @@ export class View {
       else if (course.snow && o.type === 'spike') g = icicles(o.r);
       else if (o.type === 'post' || o.type === 'slider') {
         const col = o.type === 'post' ? 0xffc21a : 0xa35be0;
-        g.add(mesh(new THREE.CylinderGeometry(o.r, o.r * 1.1, 6, 16), lam(col), 0, 2, 0), mesh(new THREE.CylinderGeometry(o.r * 1.15, o.r * 1.15, 0.5, 16), lam(0xffffff), 0, 5, 0), mesh(new THREE.CylinderGeometry(o.r * 1.12, o.r * 1.12, 0.5, 16), lam(0xffffff), 0, 1.6, 0));
+        for (let k = 0; k < 4; k++) g.add(brick(o.r * 1.85, 1.5, o.r * 1.85, k % 2 ? 0xffffff : col, 0, -0.2 + k * 1.5, 0, o.r * 0.92));
       } else if (o.type === 'spike') g = spikes(o.r, 26);
       else if (o.type === 'ball') g = spikes(o.r, 34);
       else if (o.type === 'rotor') {
-        g.add(mesh(new THREE.CylinderGeometry(o.r, o.r, 3.4, 16), lam(0x3f7bea), 0, 0.8, 0));
+        g.add(brick(o.r * 1.8, 3.4, o.r * 1.8, 0x3f7bea, 0, 0.8, 0, o.r * 0.9));
         const arm = new THREE.Group();
-        for (let i = -5; i < 5; i++) arm.add(box(1, 0.95, 0.95, i % 2 ? 0xffffff : 0xe5484d, i + 0.5, 1, 0));
+        for (let i = -5; i < 5; i++) arm.add(brick(1, 0.95, 0.95, i % 2 ? 0xffffff : 0xe5484d, i + 0.5, 1, 0));
         g.add(arm); g.userData.arm = arm;
       }
       this.stage.add(g); return g;

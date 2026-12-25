@@ -23,9 +23,9 @@
 #vitals span { position: relative; width: min(26px, 4.7cqw); height: min(28px, 5.3cqw); font-size: min(23px, 4.2cqw); line-height: 1.2; }
 #vitals span::before, #vitals span::after { content: attr(data-i); position: absolute; left: 0; top: 0; } #vitals span::before { filter: grayscale(1) brightness(.35); } #vitals span::after { clip-path: inset(0 calc(100% - var(--f)) 0 0); }
 #food span::after { clip-path: inset(0 0 0 calc(100% - var(--f))); } #food.low, #hearts.low { animation: jolt .25s infinite alternate; } @keyframes jolt { to { transform: translateY(-3px); } }
-#bag { display: grid; grid-template-columns: repeat(12, 1fr); background: #17324d; border: 3px solid #17324d; gap: 3px; border-radius: 8px; }
-#bag button { position: relative; aspect-ratio: 1; padding: 0; border-radius: 4px; background: #8fa3b5; font-size: clamp(18px, 4vw, 29px); line-height: 1; } #bag button.none i { opacity: .45; filter: grayscale(1); } #bag i { font-style: normal; }
-#bag button[aria-pressed=true] { outline: 4px solid #fff; z-index: 1; background: #c4d3df; } #bag b { position: absolute; right: 3px; bottom: 1px; font-size: clamp(14px, 2.6vw, 18px); font-weight: 400; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+.bag { display: grid; grid-template-columns: repeat(12, 1fr); background: #17324d; border: 3px solid #17324d; gap: 3px; border-radius: 8px; }
+.bag button { position: relative; aspect-ratio: 1; padding: 0; border-radius: 4px; background: #8fa3b5; font-size: clamp(18px, 4vw, 29px); line-height: 1; } .bag button.none i { opacity: .45; filter: grayscale(1); } .bag i { font-style: normal; }
+.bag button[aria-pressed=true] { outline: 4px solid #fff; z-index: 1; background: #c4d3df; } .bag b { position: absolute; right: 3px; bottom: 1px; font-size: clamp(14px, 2.6vw, 18px); font-weight: 400; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
 #keys { right: 12px; bottom: auto; top: calc(196px + env(safe-area-inset-top)); line-height: 1.9; font-size: 15px; translate: none; white-space: nowrap; transition: opacity .6s; }
 #ink, #veil { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; } #ink { background: radial-gradient(circle at 30% 35%, #0a0612 24%, transparent 40%), radial-gradient(circle at 72% 30%, #0a0612 22%, transparent 37%), radial-gradient(circle at 55% 68%, #0a0612 28%, transparent 45%), rgba(10, 6, 18, .55); }
 #veil.hurt { background: rgba(220, 20, 40, .4); opacity: 1; transition: none; } #veil.fog { background: rgba(90, 190, 50, .3); opacity: 1; } #veil.ice { background: rgba(190, 235, 255, .55); opacity: 1; }
@@ -36,3 +36,10 @@
 @media (max-width: 700px) { #mini { width: 112px; height: 112px; } #info { translate: none; left: 92px; font-size: 16px; padding: 7px 10px; } #ranks { font-size: 16px; } #keys { top: auto; bottom: 120px; right: 50%; translate: 50% 0; font-size: 14px; white-space: normal; width: calc(100vw - 48px); } #fight { top: 132px; } #toast { top: 25%; } }
 @media (max-height: 600px) { #mini { width: 110px; height: 110px; } #bottom { width: min(460px, 52vw); } #keys { top: 130px; } #touch [data-k=throw] { bottom: 20px; } #touch [data-k=fart] { bottom: 14px; } #touch [data-k=rod] { bottom: 122px; } #touch [data-k=eat] { bottom: 94px; } }
 #toast { font-size: min(30px, 6vw); word-break: keep-all; }
+/* 상점에서 산 무기 줄 */
+#arms { grid-template-columns: repeat(15, 1fr); margin-bottom: 4px; } #arms button { background: #d9a441; } #arms button[aria-pressed=true] { background: #ffd98a; } body:not(.armed) #arms { display: none; }
+#toShop { display: block; margin-top: 10px; padding: 9px; border-radius: 12px; background: #ffd84a; color: var(--ink); text-decoration: none; font-size: 19px; } #toShop:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+@container (max-width: 460px) { #arms { grid-template-columns: repeat(8, 1fr); } #arms button { aspect-ratio: 1.25; } }
+@media (max-width: 700px) { .armed #keys { bottom: 175px; } }
+@media (max-width: 480px) { .armed #touch button { translate: 0 -76px; } }
+@media (max-height: 600px) { #arms { grid-template-columns: repeat(15, 1fr); } #arms button { aspect-ratio: 1; font-size: 17px; } .armed #keys { bottom: auto; } }

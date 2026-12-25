@@ -1,5 +1,6 @@
-// 상점 화면: 튜브, 물약, 알바
+// 상점 화면: 튜브, 물약, 무기, 알바
 import { TUBES, ALBA, POTION, albaCost, albaRate, won } from './economy.js';
+import { ARMS } from './sea/arms.js';
 import { sfx } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,6 +24,10 @@ export function initShop(wallet, onTube, farm) {
       el.classList.toggle('on', on); return el;
     }));
     $('potions').replaceChildren(row('🧪', `하트 물약 <em>${d.potions}개</em>`, '게임 중에 마시면 하트가 한 칸 늘어요', `💰 ${won(POTION)}`, POTION, () => wallet.buyPotion()));
+    $('arms').replaceChildren(...ARMS.map((a) => {
+      const own = d.arms.includes(a.id), el = row(a.icon, `${a.name} <em>×${a.n}</em>`, a.desc, own ? '샀어요' : `💰 ${won(a.price)}`, own ? 0 : a.price, () => wallet.buyArm(a));
+      el.classList.toggle('on', own); el.lastChild.disabled = own; return el;
+    }));
     $('alba').replaceChildren(...ALBA.map((a, i) => { const c = albaCost(i, d.alba[i]); return row(a.icon, `${a.name} <em>Lv.${d.alba[i]}</em>`, a.desc, `💰 ${won(c)}`, c, () => wallet.buyAlba(i)); }));
     if (focus) for (const b of document.querySelectorAll('#shop .item button')) if (b.getAttribute('aria-label').startsWith(focus)) { b.focus(); break; }
     money();
@@ -35,7 +40,8 @@ export function initShop(wallet, onTube, farm) {
     for (const b of document.querySelectorAll('#shop .item button')) b.classList.toggle('poor', +b.dataset.price > d.coins);
   }
   $('openShop').onclick = () => { $('menu').hidden = true; $('shop').hidden = false; $('shopMsg').textContent = ''; $('workShop').append($('farm')); render(); };
-  $('closeShop').onclick = () => { $('shop').hidden = true; $('menu').hidden = false; $('work').append($('farm')); };
+  // #shop은 바다 싸움터에서 온 것. 닫으면 그리로 돌아간다
+  $('closeShop').onclick = () => { if (location.hash === '#shop') return location.assign('sea/'); $('shop').hidden = true; $('menu').hidden = false; $('work').append($('farm')); };
   setInterval(() => { wallet.tick(); money(); }, 1000);
   wallet.tick(); money();
   return money;
