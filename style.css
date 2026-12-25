@@ -80,16 +80,6 @@ kbd { font: inherit; background: #fff; color: var(--ink); border-radius: 6px; pa
   .card { padding: 14px 20px; } .card h1 { font-size: 32px; } .card p { margin: 4px 0 10px; font-size: 15px; } #chars { margin-bottom: 10px; } #chars button { font-size: 24px; padding: 4px 0; } .go { padding: 8px; font-size: 20px; margin-bottom: 8px; } footer { margin-top: 8px; }
 }
 
-/* 금 블록, 주괴, 조각 */
-.gold { white-space: nowrap; } .gold i, i.gold { display: inline-block; vertical-align: -.12em; margin-right: 3px; background: linear-gradient(135deg, #fff3a6 0 28%, #ffcf33 28% 70%, #d99a10 70%); }
-i.block { width: .95em; height: .95em; border-radius: 3px; border: 2px solid #9a6a00; }
-i.ingot { width: 1.25em; height: .8em; clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%); }
-i.nugget { width: .75em; height: .65em; border-radius: 60% 40% 55% 45%; border: 1.5px solid #9a6a00; }
-i.dia, i.diablock { background: linear-gradient(135deg, #eaffff 0 28%, #5fe0ee 28% 70%, #1fa9c4 70%) !important; }
-i.dia { width: 1.1em; height: .95em; clip-path: polygon(22% 0, 78% 0, 100% 36%, 50% 100%, 0 36%); } i.diablock { width: 1em; height: 1em; border: 2px solid #127e95; border-radius: 3px; }
-.gem .ic { width: 34px; text-align: center; } .item.gem button { min-width: 0; padding: 10px 12px; } .item, #swap { word-break: keep-all; }
-#swap { display: flex; gap: 6px; } #swap button { flex: 1; padding: 10px 6px; } #allUp { background: #ffd84a; }
-
 /* 꾸미기 */
 #dressUp { width: 100%; margin-bottom: 12px; background: #fff; border: 3px solid #dbe6ee; font-size: 19px; } #dressUp small { font-size: 15px; margin-left: 6px; color: #4a6076; }
 #dress { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: safe center; padding: 16px; overflow: auto; touch-action: auto; }

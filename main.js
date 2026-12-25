@@ -9,6 +9,7 @@ import { initShop } from './shop.js';
 import { Farm } from './farm.js';
 import { cleanLook, savedLook } from './look.js';
 import { initDress } from './dress.js';
+import { initBank } from './bank.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -59,7 +60,7 @@ function menu(err = '') {
   $('best').textContent = store.get(BEST[map]) ? `최고 기록 ${fmt(+store.get(BEST[map]))}` : '';
   showMute();
 }
-initDress(() => myChar, () => pickChar());
+initDress(() => myChar, () => pickChar()); initBank(wallet, sfx);
 const showMute = () => ($('mute').textContent = muted ? '소리 켜기' : '소리 끄기');
 $('mute').onclick = () => { setMuted(!muted); showMute(); };
 $('solo').onclick = () => { unlock(); start('solo', [myChar, other(myChar)], wallet.read().tube, map, [savedLook()]); };

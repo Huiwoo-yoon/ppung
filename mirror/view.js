@@ -3,14 +3,15 @@
 import { boxes, IDS } from './chars.js';
 import { LEVELS } from './maze.js';
 
-const MAXBOX = 16, SCALE = 0.34;
+const MAXBOX = 16, SCALE = 0.34, MAXBALL = 32;
 export const EYE = 0.6;
 const VERT = `#version 300 es
 void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position=vec4(p*2.-1.,0,1); }`;
 const FRAG = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D; precision highp usampler2D;
 uniform vec2 uRes; uniform vec3 uCam; uniform vec2 uLook; uniform float uTan, uT, uSpecs, uFogK;
-uniform usampler2D uCells; uniform sampler2D uBoxes, uAtlas;
+uniform usampler2D uCells; uniform sampler2D uBoxes, uAtlas, uIcons;
+uniform int uBalls; uniform vec4 uBall[${MAXBALL}]; uniform vec3 uBallC[${MAXBALL}];
 uniform int uCount; uniform vec4 uWho[4]; uniform vec3 uPen[4];
 uniform vec3 uFloorA, uFloorB, uFrame, uFog, uTop, uBreak;
 out vec4 outCol;
@@ -40,6 +41,11 @@ void people(vec3 ro, vec3 rd, bool first, out float best, out vec3 col){
       if(t>=0.&&t<best){ best=t; col=unpack(c.w)*(.72+.28*n.y+.16*n.x+.07*n.z); }
     }
   }
+  // 라이벌: 날아가는 총알과 불꽃
+  for(int i=0;i<uBalls;i++){
+    vec3 m=ro-uBall[i].xyz; float b=dot(m,rd), r=uBall[i].w, q=dot(m,m)-r*r, D=b*b-q; if(D<0.||q<0.||b>0.) continue;
+    float t=-b-sqrt(D); if(t<best){ best=t; vec3 n=(m+rd*t)/r; col=uBallC[i]*(.8+.2*n.y)+.35*pow(max(0.,-dot(n,rd)),3.); }
+  }
 }
 // 칸 가운데 놓인 코인(1)과 선물(2)
 float thing(uint k, vec3 ro, vec3 rd, out vec3 col){
@@ -53,8 +59,14 @@ float thing(uint k, vec3 ro, vec3 rd, out vec3 col){
   float rib=step(min(min(q.x+step(.5,abs(n.x)),q.y+step(.5,abs(n.y))),q.z+step(.5,abs(n.z))),.03);
   col=mix(vec3(.93,.2,.42),vec3(1.,.9,.35),rib)*(.8+.2*n.y+.12*n.x); return t;
 }
-vec3 floorCol(vec2 p, uint arrow, float d){
+vec3 floorCol(vec2 p, uint arrow, uint tile, float d){
   vec2 g=floor(p*2.); vec3 c=mix(uFloorA,uFloorB,mix(mod(g.x+g.y,2.),.5,clamp(d*.06,0.,.8)));
+  if(tile>0u){ // 아래 5비트 = 그림 번호(0은 안전지대), 그 위 = 1 쉬는 중, 2 곧 켜짐, 3 켜짐
+    vec2 q=fract(p)-.5, t=q/.66+.5; uint id=tile&31u, st=tile>>5; float e=max(abs(q.x),abs(q.y)), blink=.5+.5*sin(uT*18.);
+    vec3 rim=id==0u?vec3(.15,.95,.45):st==3u?vec3(1.,.2,.1):st==2u?mix(vec3(1.,.8,.1),vec3(1.,.25,.1),blink):vec3(.75,.12,.3);
+    c=mix(c,rim,max(id==0u?.45:st==3u?.6:.3,step(.42,e)));
+    if(all(greaterThan(t,vec2(0)))&&all(lessThan(t,vec2(1)))){ vec4 s=textureLod(uIcons,(vec2(float(id%8u),float(id/8u))+t)*vec2(.125,.25),0.); c=mix(c,s.rgb,s.a); }
+  }
   for(int i=0;i<uCount;i++) c*=1.-.45*smoothstep(.3,.08,distance(p,uWho[i].xy));
   if(arrow>0u){
     vec2 q=fract(p)-.5; uint s=arrow-1u; vec2 v=s==0u?q:s==1u?vec2(q.y,-q.x):s==2u?-q:vec2(-q.y,q.x);
@@ -76,7 +88,7 @@ vec3 trace(vec3 ro, vec3 rd){
     if(pt<tn) return col+thr*fog(pc,dist+pt);
     vec3 q=ro+rd*tn;
     if(ty<te){
-      if(rd.y<0.) return col+thr*fog(floorCol(q.xz,(d.r>>12)&15u,dist+ty),dist+ty);
+      if(rd.y<0.) return col+thr*fog(floorCol(q.xz,(d.r>>12)&15u,d.a,dist+ty),dist+ty);
       vec2 e=fract(q.xz)-.5; float l=length(e);
       return col+thr*fog(mix(uTop,vec3(1.,.98,.92),smoothstep(.17,.15,l))+uFrame*.25*smoothstep(.4,.16,l),dist+ty);
     }
@@ -142,6 +154,7 @@ export class View {
       for (const k of [g.TEXTURE_MIN_FILTER, g.TEXTURE_MAG_FILTER]) g.texParameteri(g.TEXTURE_2D, k, filter);
       for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D, k, g.CLAMP_TO_EDGE);
     };
+    tex(3, 'uIcons', g.LINEAR); this.icons([]); this.balls = []; // balls: [{x, y, z, r, c}]
     tex(2, 'uAtlas', g.LINEAR); this.atlas();
     tex(1, 'uBoxes', g.NEAREST); tex(0, 'uCells', g.NEAREST);
     this.box = new Float32Array(MAXBOX * 2 * 4 * 4); this.shapes = Object.fromEntries(IDS.map((id) => [id, boxes(id)]));
@@ -154,6 +167,12 @@ export class View {
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
     for (let i = 0; i < 32; i++) { x.font = `${i ? 82 : 58}px Jua, sans-serif`; x.fillText(i || '출구', (i % 8) * 128 + 64, Math.floor(i / 8) * 128 + 68); }
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, c);
+  }
+  // 바닥에 그릴 그림 (이모지) 최대 32개
+  icons(list) {
+    const g = this.g, c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d'); x.font = '96px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    list.forEach((s, i) => x.fillText(s, (i % 8) * 128 + 64, Math.floor(i / 8) * 128 + 70));
+    g.activeTexture(g.TEXTURE3); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, c);
   }
   setLevel(i) {
     const L = LEVELS[i], g = this.g;
@@ -180,13 +199,15 @@ export class View {
     this.box.fill(0);
     people.forEach((p, i) => {
       const sw = Math.sin(p.walk * 11) * 0.22;
-      this.shapes[p.char].forEach((b, j) => {
+      [...this.shapes[p.char], ...(p.held ? [[0.62, 1, 0.5, 0.95, 0.24, 0.2, p.held]] : [])].forEach((b, j) => { // held: 손에 든 무기 색
         const o = (i * MAXBOX + j) * 8, S = SCALE;
         this.box.set([(b[0] + (b[7] || 0) * sw) * S, b[1] * S, b[2] * S, b[6], (b[3] / 2) * S, (b[4] / 2) * S, (b[5] / 2) * S, 1], o);
       });
     });
     g.activeTexture(g.TEXTURE1); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA32F, MAXBOX * 2, 4, 0, g.RGBA, g.FLOAT, this.box);
     g.uniform4fv(u.uWho, people.flatMap((p) => [p.x, p.z, Math.cos(p.a), Math.sin(p.a)])); g.uniform1i(u.uCount, people.length);
+    const balls = this.balls.length > MAXBALL ? [...this.balls].sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)).slice(0, MAXBALL) : this.balls;
+    g.uniform1i(u.uBalls, balls.length); if (balls.length) { g.uniform4fv(u.uBall, balls.flatMap((b) => [b.x, b.y, b.z, b.r])); g.uniform3fv(u.uBallC, balls.flatMap((b) => rgb(b.c))); }
     this.breakAt[2] = Math.min(1, this.breakAt[2] + dt * 1.6); g.uniform3fv(u.uBreak, this.breakAt);
     g.uniform2f(u.uRes, w, h); g.uniform3f(u.uCam, me.x, EYE, me.z); g.uniform2f(u.uLook, me.a, me.p);
     g.uniform1f(u.uTan, w > h ? 0.62 : Math.min(1, (0.5 * h) / w)); g.uniform1f(u.uT, t); g.uniform1f(u.uSpecs, specs);

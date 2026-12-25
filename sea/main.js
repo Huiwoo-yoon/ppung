@@ -7,6 +7,7 @@ import { openRoom, newCode } from '../net.js';
 import { Wallet, won, cut } from '../economy.js';
 import { cleanLook, savedLook } from '../look.js';
 import { initDress } from '../dress.js';
+import { initBank } from '../bank.js';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), KO_MONEY = 100, WIN_MONEY = 500;
 const store = { get: (k) => localStorage.getItem('ppung.' + k), set: (k, v) => localStorage.setItem('ppung.' + k, v) };
@@ -26,7 +27,7 @@ function picks() {
   $('mute').textContent = muted ? '소리 켜기' : '소리 끄기'; document.querySelector('.purse').textContent = `💰 ${won(wallet.read().coins)}`;
 }
 $('mute').onclick = () => { setMuted(!muted); picks(); };
-initDress(() => myChar, () => demo());
+initDress(() => myChar, () => demo()); initBank(wallet, sfx);
 const cast = (n) => { const free = IDS.filter((c) => c !== myChar); return Array.from({ length: n }, (_, i) => ({ id: 'bot' + i, char: free[i], name: `AI ${CHARS[free[i]].name}`, local: true, bot: true })); };
 function setup(list, seed) { sea = new Sea(list, seed); me = sea.get(ID) || sea.players[0]; bots = list.filter((p) => p.bot).map((p) => new Bot(p.id)); view.setPeople(sea.players); }
 // 메뉴 뒤에서는 AI끼리 논다

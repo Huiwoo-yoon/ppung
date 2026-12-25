@@ -101,3 +101,6 @@ kbd { font: inherit; background: #fff; color: var(--ink); border-radius: 6px; pa
   #chars button { font-size: 22px; padding: 3px 0; } .go { padding: 7px; font-size: 19px; margin-bottom: 7px; } #levels button { font-size: 20px; padding: 3px 0; }
   #bag button { width: 50px; height: 50px; font-size: 24px; } #keys, #keysTouch { bottom: 76px; font-size: 14px; }
 }
+
+#rivals { display: block; padding: 11px; border-radius: 12px; background: #c2255c; color: #fff; text-decoration: none; font-size: 21px; margin-top: 10px; } #rivals small { font-size: 15px; margin-left: 6px; }
+#rivals:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }

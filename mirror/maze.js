@@ -33,8 +33,8 @@ export function rng(seed) { let s = seed % 2147483647 || 1; return () => (s = (s
 export const newSeed = () => 1 + Math.floor(Math.random() * 2147483000);
 
 export class Maze {
-  constructor(level, seed) {
-    const L = LEVELS[level], n = (this.n = L.n), N = n * n, rnd = rng(seed);
+  constructor(level, seed, size) {
+    const L = LEVELS[level], n = (this.n = size || L.n), N = n * n, rnd = rng(seed);
     for (let i = 0; i < 5; i++) rnd();
     const pick = (a) => a[Math.floor(rnd() * a.length)];
     this.walls = new Uint8Array(N).fill(15); // 방향마다 1비트
@@ -115,12 +115,12 @@ export class Maze {
     const s = [0, 1, 2, 3].find((k) => !this.wall(this.start, k));
     return { x: (this.start % this.n) + 0.5, z: Math.floor(this.start / this.n) + 0.5, a: (s * Math.PI) / 2, p: 0, walk: 0 };
   }
-  // 셰이더가 읽는 표: R=벽|문|물건|화살표, G·B=면마다 붙은 스티커
+  // 셰이더가 읽는 표: R=벽|문|물건|화살표, G·B=면마다 붙은 스티커, A=바닥 그림(라이벌의 함정과 안전지대)
   encode() {
     const N = this.n * this.n, o = new Uint16Array(N * 4), m = this.marks;
     for (let c = 0; c < N; c++) {
       o[c * 4] = this.walls[c] | (c === this.exit ? 16 << this.exitSide : 0) | (this.things[c] << 8) | (this.arrows[c] << 12);
-      o[c * 4 + 1] = m[c * 4] | (m[c * 4 + 1] << 8); o[c * 4 + 2] = m[c * 4 + 2] | (m[c * 4 + 3] << 8);
+      o[c * 4 + 1] = m[c * 4] | (m[c * 4 + 1] << 8); o[c * 4 + 2] = m[c * 4 + 2] | (m[c * 4 + 3] << 8); o[c * 4 + 3] = this.tiles?.[c] || 0;
     }
     return o;
   }

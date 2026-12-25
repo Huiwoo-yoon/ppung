@@ -7,6 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪞</text></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../bank.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
 </head>
 <body>
@@ -39,7 +40,8 @@
       <button class="go" id="solo">혼자 하기 <small>기록 재기</small></button>
       <button class="go alt" id="host">친구와 경주 <small>온라인 2~4인</small></button>
       <form id="joinForm"><input id="code" maxlength="5" placeholder="방 코드" aria-label="방 코드" autocomplete="off" autocapitalize="characters"><button>들어가기</button></form>
-      <button id="openShop">🛒 상점 <span class="coins"></span></button>
+      <a id="rivals" href="rivals/">⚔️ 거울 라이벌 <small>미로 안에서 대결</small></a>
+      <div class="two"><button id="openShop">🛒 상점 <span class="coins"></span></button><button class="bankBtn">💱 환전</button></div>
     </div>
     <div id="wait" hidden>
       <p id="waitMsg"></p>
@@ -58,7 +60,9 @@
   <section class="card">
     <header><h1>상점</h1><span class="coins"></span></header>
     <p id="shopMsg" role="status"></p>
+    <button class="bankBtn">💱 환전</button>
     <h2>아이템</h2><div id="goods"></div>
+    <h2>⚔️ 라이벌 무기 <small>살 때마다 총알이 늘어요</small></h2><div id="guns"></div>
     <h2>거울 닦기 알바 <small id="rate"></small></h2><div id="workShop"></div><div id="alba"></div>
     <button class="go" id="closeShop">돌아가기</button>
   </section>

@@ -1,4 +1,5 @@
 import { Wallet as Purse, cut, num } from '../economy.js';
+import { GUNS } from './rivals/guns.js';
 export { won, cut } from '../economy.js';
 // 돈, 아이템, 알바. 화면과 무관해서 node로도 돌릴 수 있다. 저장은 이 브라우저에만 된다.
 // max = 한 판에 쓸 수 있는 횟수 (망치로 미로를 다 뚫어 버리지 못하게)
@@ -27,9 +28,11 @@ export class Wallet {
   constructor(storage, now = () => Date.now()) { this.storage = storage; this.now = now; this.purse = new Purse(storage, now); }
   // 다른 탭에서 바뀌었을 수 있으니 늘 새로 읽는다. 지갑을 합치기 전에 모은 돈(d.coins)도 함께 센다
   read() {
-    let d = {}; const purse = this.purse.read();
+    let d = {}, guns = {}; const purse = this.purse.read();
     try { d = JSON.parse(this.storage.getItem(KEY)) || {}; } catch { /* 깨진 저장은 새로 시작 */ }
+    try { guns = JSON.parse(this.storage.getItem('mirror.guns')) || {}; } catch { /* 위와 같음 */ } // 라이벌 무기를 산 횟수. 옛 버전 탭이 mirror.save를 덮어써도 남게 따로 둔다
     return {
+      guns: Object.fromEntries(GUNS.filter((g) => g.price && num(guns[g.id]) >= 1).map((g) => [g.id, Math.floor(guns[g.id])])),
       coins: purse.coins + num(d.coins), rebirth: purse.rebirth, last: num(d.last) || this.now(),
       items: ITEMS.map((t, i) => (d.items ? Math.floor(num(d.items[i])) : t.free)),
       alba: ALBA.map((_, i) => Math.floor(num(d.alba?.[i]))),
@@ -41,7 +44,7 @@ export class Wallet {
     this.purse.change((p) => {
       d.coins += p.coins - before + albaRate(d.alba) * Math.min(AWAY, Math.max(0, (t - d.last) / 1000)); d.last = t; // p.coins - before: 방금 뿡뿡 튜브 알바가 번 돈
       ok = fn(d) !== false; p.coins = d.coins;
-      this.storage.setItem(KEY, JSON.stringify({ last: d.last, items: d.items, alba: d.alba }));
+      this.storage.setItem('mirror.guns', JSON.stringify(d.guns)); this.storage.setItem(KEY, JSON.stringify({ last: d.last, items: d.items, alba: d.alba }));
     });
     return ok;
   }
@@ -49,6 +52,7 @@ export class Wallet {
   earn(n) { this.change((d) => { d.coins += n; }); }
   pay(base, fn) { return this.change((d) => { const price = cut(base, d.rebirth); if (d.coins < price) return false; d.coins -= price; fn(d); }); }
   buyItem(i) { return this.pay(ITEMS[i].price, (d) => { d.items[i] += ITEMS[i].pack; }); }
+  buyGun(g) { return this.pay(g.price, (d) => { d.guns[g.id] = (d.guns[g.id] || 0) + 1; }); }
   giveItem(i) { this.change((d) => { d.items[i]++; }); }
   useItem(i) { return this.change((d) => { if (!d.items[i]) return false; d.items[i]--; }); }
   buyAlba(i) { return this.pay(albaCost(i, this.read().alba[i]), (d) => { d.alba[i]++; }); }

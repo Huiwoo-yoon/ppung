@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>거울 라이벌 - 거울 미로 탈출</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../../bank.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ink"></div><div id="veil"></div>
+
+<div id="hud" hidden>
+  <div id="info"><span id="round"></span><span id="time"></span></div>
+  <button id="quit">나가기</button>
+  <div id="ranks"></div>
+  <canvas id="mini" width="390" height="390" aria-label="미로 지도"></canvas>
+  <div id="aim"></div>
+  <div id="gun" aria-hidden="true"></div>
+  <div id="cue"></div>
+  <div id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>클릭</kbd> 쏘기 · <kbd>R</kbd> 장전 · <kbd>휠</kbd> 무기 바꾸기 · <kbd>Esc</kbd> 마우스 보이기</div>
+  <div id="bottom">
+    <div id="state"><div id="hp" role="img"><i></i><b></b></div><div id="ammo"><i></i><b></b></div></div>
+    <div id="guns" role="group" aria-label="무기"></div>
+  </div>
+  <div id="stick" hidden><i></i></div>
+  <div id="touch"><button id="fire">쏘기</button><button id="load">장전</button></div>
+</div>
+<div id="big"></div>
+<div id="toast" role="status"></div>
+
+<main id="menu">
+  <section class="card">
+    <a id="back" href="../">← 거울 미로 탈출</a>
+    <h1>거울 라이벌</h1>
+    <p>거울 미로 안에서 서로 쏘는 대결!<br>먼저 5라운드를 이기면 승리해요.</p>
+    <div id="chars"></div>
+    <div id="home">
+      <div id="bots" role="group" aria-label="AI 상대 수"></div>
+      <button class="go" id="solo">AI와 대결</button>
+      <button class="go alt" id="host">친구와 대결 <small>온라인 2~4인</small></button>
+      <form id="joinForm"><input id="code" maxlength="5" placeholder="방 코드" aria-label="방 코드" autocomplete="off" autocapitalize="characters"><button>들어가기</button></form>
+      <div class="two"><a id="toShop" href="../#shop">🛒 무기 사기 <span class="purse"></span></a><button class="bankBtn">💱 환전</button></div>
+      <details id="help"><summary>무기와 함정 보기</summary>
+        <h2>🛡️ 안전지대 5곳</h2><p>초록 바닥에서는 안 아프고 체력이 차요. 대신 쏠 수 없고, 8초를 다 쓰면 잠깐 닫혀요. 60초가 지나면 모두 사라져요!</p>
+        <h2>무기</h2><ul id="gunList"></ul><h2>함정 20가지</h2><ul id="trapList"></ul></details>
+    </div>
+    <div id="wait" hidden>
+      <p id="waitMsg"></p>
+      <strong id="roomCode"></strong>
+      <div id="members"></div>
+      <button id="copy">초대 링크 복사</button>
+      <button class="go" id="begin">시작!</button>
+      <button id="cancel">취소</button>
+    </div>
+    <p id="err" role="alert"></p>
+    <footer><span></span><button id="mute"></button></footer>
+  </section>
+</main>
+
+<div id="end" hidden>
+  <section class="card">
+    <h1 id="endTitle"></h1>
+    <p id="result"></p>
+    <button class="go" id="again">한 번 더</button>
+    <button id="toMenu">처음으로</button>
+  </section>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

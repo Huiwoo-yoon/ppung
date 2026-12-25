@@ -1,0 +1,16 @@
+/* 환전 화면과 환전 단추. 뿡뿡 튜브, 거울 미로, 바다 싸움터, 라이벌이 같이 쓴다 */
+/* 금 블록, 주괴, 조각 */
+.gold { white-space: nowrap; } .gold i, i.gold { display: inline-block; vertical-align: -.12em; margin-right: 3px; background: linear-gradient(135deg, #fff3a6 0 28%, #ffcf33 28% 70%, #d99a10 70%); }
+i.block { width: .95em; height: .95em; border-radius: 3px; border: 2px solid #9a6a00; }
+i.ingot { width: 1.25em; height: .8em; clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%); }
+i.nugget { width: .75em; height: .65em; border-radius: 60% 40% 55% 45%; border: 1.5px solid #9a6a00; }
+i.dia, i.diablock { background: linear-gradient(135deg, #eaffff 0 28%, #5fe0ee 28% 70%, #1fa9c4 70%) !important; }
+i.dia { width: 1.1em; height: .95em; clip-path: polygon(22% 0, 78% 0, 100% 36%, 50% 100%, 0 36%); } i.diablock { width: 1em; height: 1em; border: 2px solid #127e95; border-radius: 3px; }
+.gem .ic { width: 34px; text-align: center; } .item.gem button { min-width: 0; padding: 10px 12px; } .item, #bank .swap { word-break: keep-all; }
+#bank .swap { display: flex; gap: 6px; } #bank .swap button { flex: 1; padding: 10px 6px; } #bank .up { background: #ffd84a; }
+#bank { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: safe center; padding: 16px; overflow: auto; touch-action: auto; }
+#bank .card { width: min(480px, 100%); text-align: left; } #bank header { display: flex; justify-content: space-between; align-items: center; font-size: 24px; }
+#bank .msg { color: #b3202c; margin: 4px 0; min-height: 24px; font-size: 16px; } #bank h2 { font-size: 20px; font-weight: 400; margin: 16px 0 6px; } #bank h2 small { font-size: 16px; color: #1271bd; margin-left: 6px; }
+#bank .go { margin: 14px 0 0; }
+.bankBtn { width: 100%; background: #bff1f7; font-size: 19px; white-space: nowrap; }
+.two { display: flex; gap: 8px; margin-top: 10px; } .two > * { flex: 1; margin-top: 0 !important; } .two:has(> #openShop[hidden]) { display: none; }

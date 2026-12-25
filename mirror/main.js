@@ -6,6 +6,7 @@ import { openRoom, newCode } from './net.js';
 import { Wallet, ITEMS, COIN_MONEY, WIN_BONUS, won } from './economy.js';
 import { initShop } from './shop.js';
 import { Farm } from './farm.js';
+import { initBank } from '../bank.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (s) => `${Math.floor(s / 60)}:${(Math.floor(s * 10) / 10 % 60).toFixed(1).padStart(4, '0')}`;
@@ -314,8 +315,8 @@ function frame(now) {
 await document.fonts.load('40px Jua', '출구0123456789').catch(() => {});
 let farm, showMoney;
 try {
-  view = new View($('c')); farm = new Farm($('farm')); showMoney = initShop(wallet, farm);
-  menu();
+  view = new View($('c')); farm = new Farm($('farm')); showMoney = initShop(wallet, farm); initBank(wallet.purse, sfx);
+  menu(); if (location.hash === '#shop') $('openShop').click();
   const invited = new URLSearchParams(location.search).get('room'); if (invited) $('code').value = invited.toUpperCase().slice(0, 5);
   requestAnimationFrame(frame);
 } catch (e) { console.error(e); $('err').textContent = '이 기기에서는 3D 화면을 켤 수 없어요. 브라우저를 새로 고쳐 보세요.'; }

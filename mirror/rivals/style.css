@@ -1,0 +1,28 @@
+/* 거울 라이벌. 기본 모양은 ../style.css */
+#menu, #end { align-items: safe center; }
+#back { display: block; text-align: left; color: var(--blue); text-decoration: none; font-size: 17px; margin-bottom: 4px; }
+#bots { display: flex; gap: 8px; margin-bottom: 10px; } #bots button { flex: 1; padding: 8px 4px; background: #fff; border: 3px solid var(--line); } #bots button[aria-pressed=true] { border-color: var(--main); background: #ede5ff; }
+#toShop { padding: 10px 6px; border-radius: 12px; background: #ffd84a; color: inherit; text-decoration: none; font-size: 18px; } #toShop:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+#help { margin-top: 12px; text-align: left; } #help summary { cursor: pointer; font-size: 18px; text-align: center; } #help h2 { font-size: 19px; font-weight: 400; margin: 12px 0 4px; } #help p { font-size: 16px; margin: 0; }
+#help ul { margin: 0; padding: 0; list-style: none; font-size: 16px; line-height: 1.6; } #help small { color: #574d78; font-size: 15px; margin-left: 6px; }
+
+#ranks { left: 12px; right: auto; } #ranks .me { background: #a3245f; } #ranks .out { opacity: .55; }
+#mini { left: auto; right: 12px; top: calc(12px + env(safe-area-inset-top)); translate: none; width: 200px; height: 200px; border-radius: 12px; border: 3px solid var(--ink); }
+#aim { width: 24px; height: 24px; border: 0; border-radius: 0; opacity: 1; background: linear-gradient(#fff, #fff) 50%/3px 100% no-repeat, linear-gradient(#fff, #fff) 50%/100% 3px no-repeat; filter: drop-shadow(0 0 2px #000); } #aim.hit { rotate: 45deg; scale: 1.4; filter: drop-shadow(0 0 2px #f00) sepia(1) saturate(9) hue-rotate(-50deg); }
+#gun { position: absolute; right: max(4vw, calc(50vw - 420px)); bottom: calc(80px + env(safe-area-inset-bottom)); font-size: min(170px, 30vmin); line-height: 1; filter: drop-shadow(0 8px 6px rgba(0, 0, 0, .45)); }
+#gun.load { translate: 0 60%; rotate: -25deg; } #gun { transition: translate .2s, rotate .2s; }
+#cue { position: absolute; left: 0; right: 0; top: 62%; text-align: center; color: #ffd84a; font-size: min(32px, 7vw); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; } #cue.safe { color: #6ff0a0; }
+#bottom { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(640px, calc(100vw - 16px)); }
+#state { display: flex; gap: 8px; margin-bottom: 6px; } #state > div { position: relative; flex: 2; height: 30px; background: var(--ink); border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; } #state #ammo { flex: 1; }
+#state i { position: absolute; inset: 0; transform-origin: left; background: #2f9e57; } #hp.low i { background: #d32f45; } #ammo i { background: #7a5a12; } #ammo.load i { background: var(--blue); }
+#state b { position: relative; display: block; text-align: center; font-weight: 400; font-size: 18px; line-height: 24px; color: #fff; }
+#guns { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; } #guns button { position: relative; width: 50px; height: 50px; padding: 0; font-size: 27px; line-height: 1; border: 3px solid var(--ink); background: rgba(255, 255, 255, .9); } #guns button[aria-pressed=true] { background: #ffe14d; } #guns i { font-style: normal; } #guns .none i { opacity: .4; }
+#guns b { position: absolute; right: 1px; bottom: 0; font-size: 14px; font-weight: 400; background: rgba(255, 255, 255, .85); border-radius: 5px; padding: 0 2px; }
+#keys { width: max-content; bottom: calc(120px + env(safe-area-inset-bottom)); transition: opacity .6s; }
+#ink, #veil { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; } #ink { background: radial-gradient(circle at 30% 35%, #0a0612 24%, transparent 40%), radial-gradient(circle at 72% 30%, #0a0612 22%, transparent 37%), radial-gradient(circle at 55% 68%, #0a0612 28%, transparent 45%), rgba(10, 6, 18, .55); }
+#veil.hurt { background: rgba(220, 20, 40, .4); opacity: 1; transition: none; } #veil.fog { background: rgba(100, 180, 60, .82); opacity: 1; } #veil.ice { background: rgba(190, 235, 255, .55); opacity: 1; } #veil.sleep { background: rgba(20, 20, 60, .7); opacity: 1; } #veil.bubble { box-shadow: inset 0 0 90px 30px #bfe9ff; opacity: 1; } #veil.fire { box-shadow: inset 0 0 90px 30px #ff6a1f; opacity: 1; } #veil.safe { box-shadow: inset 0 0 44px 6px #36e07e; opacity: 1; }
+#touch { display: none; } #touch button { position: absolute; border-radius: 50%; padding: 0; touch-action: none; } #fire { right: 16px; bottom: calc(150px + env(safe-area-inset-bottom)); width: 96px; height: 96px; background: #c2255c; color: #fff; font-size: 24px; } #load { right: 118px; bottom: calc(140px + env(safe-area-inset-bottom)); width: 64px; height: 64px; background: rgba(255, 255, 255, .9); font-size: 18px; }
+@media (pointer: coarse) { #touch { display: block; } #gun { display: none; } }
+@media (max-width: 700px) { #mini { width: 112px; height: 112px; } #info { left: 92px; right: auto; translate: none; } #ranks { font-size: 16px; } #guns { flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; } #guns button { flex: none; width: 46px; height: 46px; font-size: 25px; } #keys { white-space: normal; width: calc(100vw - 48px); text-align: center; bottom: 150px; } #gun { bottom: 150px; } #toast { top: 24%; } }
+@media (max-height: 600px) { #mini { width: 110px; height: 110px; } #bottom { width: min(460px, 52vw); } #guns button { width: 38px; height: 38px; font-size: 20px; } #fire { bottom: 30px; } #load { bottom: 24px; } #keys { bottom: 100px; } }
+#toast { font-size: min(28px, 6vw); } #big { top: 34%; }

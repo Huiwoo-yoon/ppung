@@ -32,5 +32,9 @@ export const sfx = {
   sticker: () => { tone(500, 900, 0.08, 'square', 0.12); hiss('highpass', 2500, 0.08, 0.2); }, compass: () => song([784, 988, 1175], 0.1, 'sine'),
   hammer: () => { tone(140, 60, 0.2, 'square', 0.4); hiss('highpass', 3500, 0.7, 0.6); for (let i = 0; i < 9; i++) tone(2200 + Math.random() * 3800, 1800, 0.25, 'sine', 0.09, 0.05 + Math.random() * 0.45); }, // 와장창
   glasses: () => tone(300, 1200, 0.35, 'sine', 0.25), map: () => song([523, 659, 523, 784], 0.07, 'triangle'),
+  // 라이벌
+  pew: () => tone(900, 260, 0.1, 'square', 0.12), beam: () => tone(1900, 500, 0.16, 'sawtooth', 0.12), splash: () => hiss('bandpass', 1400, 0.07, 0.25), bang: () => { hiss('lowpass', 1400, 0.16, 0.6); tone(200, 70, 0.14, 'sine', 0.4); },
+  boom: () => { hiss('lowpass', 700, 0.5, 0.9); tone(110, 35, 0.45, 'sine', 0.6); }, plink: () => tone(2400, 2100, 0.1, 'sine', 0.05), hit: () => tone(1300, 1700, 0.07, 'square', 0.14), hurt: () => tone(260, 130, 0.16, 'square', 0.2),
+  reload: () => { tone(320, 320, 0.05, 'square', 0.12); tone(520, 520, 0.06, 'square', 0.12, 0.12); }, ko: () => song([784, 1047, 1319], 0.08, 'square'), lose: () => song([392, 330, 262], 0.14, 'triangle'), trap: () => tone(700, 180, 0.25, 'sawtooth', 0.14),
   done: () => song([523, 523, 659, 784, 659, 784, 1047], 0.13, 'square'),
 };
