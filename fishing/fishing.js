@@ -1,13 +1,13 @@
 // 낚시터 규칙. 화면과 무관해서 node로도 돌릴 수 있다 (test.mjs).
 // 찌를 던지고 → 물면 당기고 → 거대한 생선이 튀어 오르면 시간 안에 때려서 잡는다
 export const DT = 1 / 60, CAST = 9, WALK = 6;
-// gifts: 나오는 무기 수, food: 나오는 어묵 수
+// gifts: 나오는 무기 수, food: 나오는 어묵 수, price: 팔 때 받는 돈
 export const FISH = [
-  { name: '어린 고등어', hp: 8, time: 6, gifts: 1, food: 1, body: 0x4f7fb0, belly: 0xe6eef5 },
-  { name: '성난 연어', hp: 12, time: 6.5, gifts: 1, food: 2, body: 0xc94a3a, belly: 0x5f8a6a },
-  { name: '얼룩 농어', hp: 15, time: 7, gifts: 2, food: 2, body: 0x6b7a3c, belly: 0xe2d9a8 },
-  { name: '벽돌 돌돔', hp: 20, time: 8, gifts: 2, food: 3, body: 0x9a5a44, belly: 0x5d3329 },
-  { name: '황금 잉어', hp: 24, time: 8.5, gifts: 3, food: 3, body: 0xffc21a, belly: 0xfff2b0 },
+  { name: '어린 고등어', hp: 8, time: 6, gifts: 1, food: 1, price: 100, body: 0x4f7fb0, belly: 0xe6eef5 },
+  { name: '성난 연어', hp: 12, time: 6.5, gifts: 1, food: 2, price: 200, body: 0xc94a3a, belly: 0x5f8a6a },
+  { name: '얼룩 농어', hp: 15, time: 7, gifts: 2, food: 2, price: 400, body: 0x6b7a3c, belly: 0xe2d9a8 },
+  { name: '벽돌 돌돔', hp: 20, time: 8, gifts: 2, food: 3, price: 1000, body: 0x9a5a44, belly: 0x5d3329 },
+  { name: '황금 잉어', hp: 24, time: 8.5, gifts: 3, food: 3, price: 5000, body: 0xffc21a, belly: 0xfff2b0 },
 ];
 const ODDS = [0.34, 0.28, 0.2, 0.12, 0.06];
 // 땅: 풀밭(x < 0), 부두 길, 부두 끝의 넓은 자리. m만큼 가장자리에서 떨어진 곳만

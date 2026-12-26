@@ -34,10 +34,15 @@
   <section class="card">
     <a id="back" href="../">← 뿡뿡 튜브</a>
     <h1>낚시터</h1>
-    <p>큰 생선을 잡으면 무기와 어묵이 나와요.<br>가방에 모아서 바다 싸움터에서 써요!</p>
+    <p>큰 생선을 잡으면 무기와 어묵이 나와요.<br>무기는 바다 싸움터에서 쓰고, 생선은 팔아요!</p>
     <div id="chars"></div>
     <button id="dressUp">👕 꾸미기 <small>모자, 안경, 옷 색</small></button>
     <button class="go" id="start">낚시하기</button>
+    <section id="market" aria-label="생선 가게">
+      <h2>🐟 생선 가게 <span id="money"></span></h2>
+      <div id="fishList"></div>
+      <button id="sellAll">모두 팔기 <span id="total"></span></button>
+    </section>
     <a id="toSea" href="../sea/">🌊 바다 싸움터 가기</a>
     <details id="help"><summary>나오는 무기 보기</summary><ul id="itemList"></ul></details>
     <footer><span></span><button id="mute"></button></footer>

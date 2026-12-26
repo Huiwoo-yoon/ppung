@@ -76,6 +76,11 @@ export class Wallet {
   // 낚시 가방: 낚시터에서 잡아 바다 싸움터에서 쓰는 것. 번호는 sea.js ITEMS의 1~11, 하나에 99개까지
   bag() { let b = []; try { b = JSON.parse(this.storage.getItem('ppung.bag')) || []; } catch { /* 위와 같음 */ } return Array.from({ length: 12 }, (_, i) => (i ? Math.min(99, Math.floor(num(b[i]))) : 0)); }
   addBag(i, n) { const b = this.bag(); b[i] = Math.max(0, Math.min(99, b[i] + n)); this.storage.setItem('ppung.bag', JSON.stringify(b)); }
+  // 어망: 잡은 생선. 번호는 fishing.js FISH의 순서
+  fish() { let b = []; try { b = JSON.parse(this.storage.getItem('ppung.fish')) || []; } catch { /* 위와 같음 */ } return Array.from({ length: 5 }, (_, i) => Math.floor(num(b[i]))); }
+  addFish(i, n) { const b = this.fish(); b[i] = Math.max(0, b[i] + n); this.storage.setItem('ppung.fish', JSON.stringify(b)); }
+  // i번째 생선을 한 마리에 price를 받고 많아야 most마리 판다. 받은 돈을 돌려준다
+  sellFish(i, price, most = Infinity) { const n = Math.min(most, this.fish()[i]); if (!n) return 0; this.addFish(i, -n); this.earn(n * price); return n * price; }
   buyAlba(i) { return this.pay(albaCost(i, this.read().alba[i]), (d) => { d.alba[i]++; }); }
   // i번째 것을 많아야 most개 만든다
   exchange(i, most = Infinity) {

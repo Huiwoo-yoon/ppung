@@ -30,6 +30,6 @@
 
 ## 함께 들어 있는 게임
 
-- 낚시터: `fishing/` 폴더. 주소는 `…/ppung/fishing/`. 잡은 무기와 어묵은 낚시 가방(`localStorage`의 `ppung.bag`, 하나에 99개까지)에 모이고, 바다 싸움터에 한 번에 16개까지 가져가며 쓰면 줄어든다. 고친 뒤 `node fishing/test.mjs`
+- 낚시터: `fishing/` 폴더. 주소는 `…/ppung/fishing/`. 잡은 무기와 어묵은 낚시 가방(`localStorage`의 `ppung.bag`, 하나에 99개까지)에 모이고, 바다 싸움터에 한 번에 16개까지 가져가며 쓰면 줄어든다. 잡은 생선은 `ppung.fish`에 모이고 낚시터 첫 화면의 생선 가게에서 판다(값은 `fishing.js`의 `price`). 고친 뒤 `node fishing/test.mjs`
 - 바다 싸움터: `sea/` 폴더. 주소는 `…/ppung/sea/`. 규칙 `sea.js`, 상점 무기 `arms.js`, AI `bot.js`, 화면 `view.js`, 조작과 온라인 `main.js`. 함정이나 아이템을 고친 뒤 `node sea/test.mjs`
 - [거울 미로 탈출](mirror/README.md): `mirror/` 폴더. 주소는 `…/ppung/mirror/`

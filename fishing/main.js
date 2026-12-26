@@ -3,7 +3,7 @@ import { View } from './view.js';
 import { ITEMS, FOOD } from '../sea/sea.js';
 import { CHARS } from '../view.js';
 import { sfx, unlock, setMuted, muted } from '../sound.js';
-import { Wallet } from '../economy.js';
+import { Wallet, won } from '../economy.js';
 import { savedLook } from '../look.js';
 import { initDress } from '../dress.js';
 
@@ -16,10 +16,18 @@ const slots = ITEMS.slice(1, FOOD + 1).map((t) => { const s = document.createEle
 $('itemList').innerHTML = ITEMS.slice(1, FOOD + 1).map((t) => `<li>${t.icon} ${t.name}<small>${t.desc}</small></li>`).join('');
 function picks() { [...$('chars').children].forEach((b, i) => b.setAttribute('aria-pressed', IDS[i] === myChar)); $('mute').textContent = muted ? '소리 켜기' : '소리 끄기'; view.setMan(myChar, savedLook()); }
 function drawBag() { const b = wallet.bag(); slots.forEach((s, i) => { const n = b[i + 1]; s.children[1].textContent = n || ''; s.classList.toggle('none', !n); s.setAttribute('aria-label', `${ITEMS[i + 1].name} ${n}개`); }); $('count').textContent = `🐟 ${caught}마리`; }
+// 생선 가게: 잡은 생선을 돈으로
+function drawMarket() {
+  const has = wallet.fish(), sum = has.reduce((s, n, i) => s + n * FISH[i].price, 0); $('money').textContent = `💰 ${won(wallet.read().coins)}`; $('sellAll').hidden = !sum; $('total').textContent = `+💰${won(sum)}`;
+  $('fishList').innerHTML = FISH.map((F, i) => (has[i] ? `<div class="item"><i style="background:#${F.body.toString(16).padStart(6, '0')}"></i><div><b>${F.name} ${has[i]}마리</b><small>한 마리 💰${won(F.price)}</small></div><button data-i="${i}" aria-label="${F.name} 1마리 팔기">1마리 팔기</button></div>` : '')).join('') || '<p>아직 팔 생선이 없어요. 낚시해서 잡아 오세요!</p>';
+}
+function sell(kinds, most) { unlock(); const got = kinds.reduce((s, i) => s + wallet.sellFish(i, FISH[i].price, most), 0); if (got) { sfx.coin(); toast(`+💰${won(got)}`, 1200); } drawMarket(); }
+$('fishList').onclick = (e) => { const i = e.target.dataset.i; if (i) { sell([+i], 1); $('fishList').querySelector(`[data-i="${i}"]`)?.focus(); } };
+$('sellAll').onclick = () => sell(FISH.map((_, i) => i));
 $('mute').onclick = () => { setMuted(!muted); picks(); };
 initDress(() => myChar, () => picks());
 $('start').onclick = () => { unlock(); lake = new Lake(); caught = 0; last = {}; held.clear(); playing = true; $('menu').hidden = true; $('hud').hidden = false; drawBag(); };
-$('quit').onclick = () => { playing = false; lake.me.fish = null; lake.me.ctl = { x: 0, z: 0 }; if (document.pointerLockElement) document.exitPointerLock(); $('menu').hidden = false; $('hud').hidden = true; };
+$('quit').onclick = () => { playing = false; lake.me.fish = null; lake.me.ctl = { x: 0, z: 0 }; if (document.pointerLockElement) document.exitPointerLock(); $('menu').hidden = false; $('hud').hidden = true; drawMarket(); };
 
 // ---------- 조작 ----------
 const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }, held = new Set(), stick = { id: -1, dx: 0, dy: 0 }, C = $('c'); let drag = -1, dx0 = 0, dy0 = 0;
@@ -52,7 +60,7 @@ function onEvent(e) {
     case 'leap': sfx.leap(); view.burst(e.x, 0.5, e.z, 0xffffff, 30, 10); break;
     case 'punch': sfx.punch(); view.shake = 0.12; break;
     case 'escape': sfx.fall(); toast('앗! 생선이 도망갔어요'); break;
-    case 'catch': for (const i of e.got) wallet.addBag(i, 1); wallet.addBag(FOOD, e.food); caught++; globalThis.HOST?.award('fish', e.kind); sfx.potato(); drawBag(); toast(`${FISH[e.kind].name} 잡았다! ${e.got.map((i) => ITEMS[i].icon + ITEMS[i].name).join(', ')} + 🍢×${e.food}`, 3200); break;
+    case 'catch': for (const i of e.got) wallet.addBag(i, 1); wallet.addBag(FOOD, e.food); wallet.addFish(e.kind, 1); caught++; globalThis.HOST?.award('fish', e.kind); sfx.potato(); drawBag(); toast(`${FISH[e.kind].name} 잡았다! ${e.got.map((i) => ITEMS[i].icon + ITEMS[i].name).join(', ')} + 🍢×${e.food} · 팔면 💰${won(FISH[e.kind].price)}`, 3200); break;
   }
 }
 function hud() {
@@ -67,4 +75,4 @@ function frame(now) {
   view.draw(lake, dt); if (playing) hud();
 }
 await document.fonts.load('56px Jua', '낚시터').catch(() => {});
-view = new View(C); picks(); requestAnimationFrame(frame);
+view = new View(C); picks(); drawMarket(); requestAnimationFrame(frame);

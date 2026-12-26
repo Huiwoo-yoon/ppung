@@ -8,3 +8,6 @@
 #toSea { display: block; padding: 10px; border-radius: 12px; background: #0b7d8f; color: #fff; text-decoration: none; font-size: 19px; } #toSea:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 #dressUp { margin-bottom: 10px; }
 @media (max-width: 700px) { #fight { top: 70px; width: 80vw; } #info { left: auto; right: 12px; } #keys { width: max-content; } }
+/* 생선 가게 */
+#market { margin-bottom: 10px; padding: 10px; border-radius: 14px; background: #e4eef5; } #market h2 { display: flex; justify-content: space-between; margin: 0 0 8px; font-size: 19px; font-weight: 400; } #market p { margin: 0; font-size: 16px; }
+#market .item { text-align: left; word-break: keep-all; } #market .item i { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--ink); } #sellAll { width: 100%; background: #ffd84a; font-size: 19px; }

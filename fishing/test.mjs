@@ -20,4 +20,9 @@ const run = (l, sec) => { for (let i = 0; i < sec * 60; i++) l.step(); }, pull =
 { // 가방: 저장되고, 99개까지, 싸움터에 가져간다
   const mem = {}, w = new Wallet({ getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } }); assert.deepEqual(w.bag(), Array(12).fill(0)); w.addBag(3, 2); w.addBag(FOOD, 200); w.addBag(5, -1); assert.deepEqual([w.bag()[3], w.bag()[5], w.bag()[FOOD]], [2, 0, 99]); mem['ppung.bag'] = '깨짐'; assert.equal(w.bag()[3], 0);
   const s = new Sea([{ id: 'a', char: 'bear', local: true, bag: [9, 0, 0, 2] }, { id: 'b', char: 'cat', local: true }]), p = s.get('a'); assert.deepEqual(p.inv.slice(0, 5), [9, 0, 0, 2, 0]); assert.equal(p.lunch, LUNCH); }
+{ // 생선 팔기: 가진 만큼만 팔리고, 값이 비싼 생선일수록 비싸다. 무기 가방은 그대로
+  const mem = {}, w = new Wallet({ getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } }); w.addBag(3, 2); w.addFish(0, 3); w.addFish(4, 1);
+  assert.equal(w.sellFish(0, FISH[0].price, 1), 100); assert.deepEqual(w.fish(), [2, 0, 0, 0, 1]); assert.equal(w.sellFish(0, FISH[0].price), 200); assert.equal(w.sellFish(0, FISH[0].price), 0); assert.equal(w.sellFish(4, FISH[4].price), 5000);
+  assert.equal(w.read().coins, 5300); assert.deepEqual(w.fish(), [0, 0, 0, 0, 0]); assert.equal(w.bag()[3], 2); mem['ppung.fish'] = '깨짐'; assert.equal(w.fish()[0], 0); assert.equal(w.fish().length, FISH.length);
+  for (let i = 1; i < FISH.length; i++) assert(FISH[i].price > FISH[i - 1].price); }
 console.log('낚시터 모두 통과');
